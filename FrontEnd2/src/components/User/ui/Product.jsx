@@ -4,13 +4,13 @@ import axios from "axios"
 import { useState, useEffect } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faCartPlus, faHeart, faEye, faStar, faShoppingBag } from "@fortawesome/free-solid-svg-icons"
+import { faCartPlus, faHeart, faEye, faShoppingBag } from "@fortawesome/free-solid-svg-icons"
 import { toast } from "react-toastify"
 import "react-toastify/dist/ReactToastify.css"
 import { API_URL } from "../../../../configs/varibles"
 
-// Alternative compact version with even more consistent sizing
-export default function ProductCard({ shopItems = {}, onRemoveFavorite, variant = "default" }) {
+// Fixed version with proper button visibility
+export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, variant = "default" }) {
   const { product_id, product_name, price, price_promotion, detail = [] } = shopItems
   const imageUrl = `${API_URL}/img/${detail[0]?.productImage?.img_url || "default-image.jpg"}`
   const [isFavorite, setIsFavorite] = useState(false)
@@ -123,11 +123,12 @@ export default function ProductCard({ shopItems = {}, onRemoveFavorite, variant 
   const discountPercentage =
     price_promotion > 0 && price > price_promotion ? Math.round(100 - (price_promotion / price) * 100) : 0
 
-  // Compact variant for grid layouts
+  // Compact variant - Fixed layout
   if (variant === "compact") {
     return (
       <div
-        className="group relative bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 h-[420px] flex flex-col"
+        className="group relative bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 w-full"
+        style={{ height: "400px" }} // Fixed height
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -152,15 +153,18 @@ export default function ProductCard({ shopItems = {}, onRemoveFavorite, variant 
           </button>
         </div>
 
-        {/* Image */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 h-[240px] flex-shrink-0">
+        {/* Image - Fixed height */}
+        <div
+          className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100"
+          style={{ height: "220px" }}
+        >
           <Link to={`/product/${product_id}`} className="block h-full">
             <img
               src={imageUrl || "/placeholder.svg"}
               alt={product_name}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               onError={(e) => {
-                e.target.src = "/placeholder.svg?height=240&width=200"
+                e.target.src = "/placeholder.svg?height=220&width=200"
               }}
             />
           </Link>
@@ -186,13 +190,14 @@ export default function ProductCard({ shopItems = {}, onRemoveFavorite, variant 
           </div>
         </div>
 
-        {/* Content */}
-        <div className="p-3 flex flex-col justify-between flex-grow">
-          {/* Name */}
+        {/* Content - Fixed layout with proper spacing */}
+        <div className="p-3 flex flex-col" style={{ height: "180px" }}>
+          {/* Name - Fixed height */}
           <Link to={`/product/${product_id}`}>
             <h3
-              className="font-semibold text-sm text-gray-900 mb-2 group-hover:text-blue-600 transition-colors duration-300 h-10 overflow-hidden leading-tight"
+              className="font-semibold text-sm text-gray-900 mb-3 group-hover:text-blue-600 transition-colors duration-300 leading-tight overflow-hidden"
               style={{
+                height: "40px",
                 display: "-webkit-box",
                 WebkitLineClamp: 2,
                 WebkitBoxOrient: "vertical",
@@ -203,47 +208,39 @@ export default function ProductCard({ shopItems = {}, onRemoveFavorite, variant 
             </h3>
           </Link>
 
-          {/* Rating */}
-          <div className="flex items-center gap-1 mb-2 h-4">
-            {[...Array(5)].map((_, i) => (
-              <FontAwesomeIcon
-                key={i}
-                icon={faStar}
-                className={`text-xs ${i < 4 ? "text-yellow-400" : "text-gray-300"}`}
-              />
-            ))}
-            <span className="text-xs text-gray-500 ml-1">(4.0)</span>
-          </div>
-
-          {/* Price */}
-          <div className="flex items-center gap-2 mb-3 h-6">
+          {/* Price - Fixed height */}
+          <div className="flex items-center gap-2 mb-3" style={{ height: "32px" }}>
             {price_promotion > 0 ? (
               <>
                 <span className="text-lg font-bold text-red-500">{price_promotion.toLocaleString("vi-VN")}đ</span>
-                <span className="text-xs text-gray-400 line-through">{price.toLocaleString("vi-VN")}đ</span>
+                <span className="text-sm text-gray-400 line-through">{price.toLocaleString("vi-VN")}đ</span>
               </>
             ) : (
               <span className="text-lg font-bold text-gray-900">{price.toLocaleString("vi-VN")}đ</span>
             )}
           </div>
 
-          {/* Button */}
-          <button
-            className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 text-sm h-10 flex items-center justify-center"
-            onClick={() => handleProductAction("addToCart")}
-          >
-            <FontAwesomeIcon icon={faCartPlus} className="mr-1.5 text-sm" />
-            Thêm vào giỏ
-          </button>
+          {/* Button - Fixed at bottom */}
+          <div className="mt-auto">
+            <button
+              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-3 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 text-sm flex items-center justify-center"
+              style={{ height: "48px" }}
+              onClick={() => handleProductAction("addToCart")}
+            >
+              <FontAwesomeIcon icon={faCartPlus} className="mr-2 text-sm" />
+              Thêm vào giỏ
+            </button>
+          </div>
         </div>
       </div>
     )
   }
 
-  // Default variant
+  // Default variant - Fixed layout
   return (
     <div
-      className="group relative bg-white border border-gray-100 rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 hover:border-blue-200 h-[480px] flex flex-col"
+      className="group relative bg-white border border-gray-100 rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 hover:border-blue-200 w-full"
+      style={{ height: "480px" }} // Fixed height
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -269,7 +266,7 @@ export default function ProductCard({ shopItems = {}, onRemoveFavorite, variant 
       </button>
 
       {/* Product Image Container - Fixed Height */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 h-[280px] flex-shrink-0">
+      <div className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100" style={{ height: "280px" }}>
         <Link to={`/product/${product_id}`} className="block h-full">
           <div className="h-full flex items-center justify-center p-4">
             <img
@@ -306,60 +303,46 @@ export default function ProductCard({ shopItems = {}, onRemoveFavorite, variant 
         </div>
       </div>
 
-      {/* Product Info - Fixed Height with Flex Layout */}
-      <div className="p-4 flex flex-col justify-between flex-grow">
-        {/* Top Section: Name + Rating */}
-        <div className="flex-grow">
-          {/* Product Name - Fixed Height with Line Clamp */}
-          <Link to={`/product/${product_id}`}>
-            <h3
-              className="font-bold text-base text-gray-900 mb-3 group-hover:text-blue-600 transition-colors duration-300 leading-tight h-12 overflow-hidden"
-              style={{
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-                lineHeight: "1.5rem",
-              }}
-              title={product_name}
-            >
-              {product_name}
-            </h3>
-          </Link>
+      {/* Product Info - Fixed layout with proper spacing */}
+      <div className="p-4 flex flex-col" style={{ height: "200px" }}>
+        {/* Product Name - Fixed Height */}
+        <Link to={`/product/${product_id}`}>
+          <h3
+            className="font-bold text-base text-gray-900 mb-3 group-hover:text-blue-600 transition-colors duration-300 leading-tight overflow-hidden"
+            style={{
+              height: "48px",
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              lineHeight: "1.5rem",
+            }}
+            title={product_name}
+          >
+            {product_name}
+          </h3>
+        </Link>
 
-          {/* Rating - Fixed Height */}
-          <div className="flex items-center gap-1 mb-3 h-5">
-            {[...Array(5)].map((_, i) => (
-              <FontAwesomeIcon
-                key={i}
-                icon={faStar}
-                className={`text-xs ${i < 4 ? "text-yellow-400" : "text-gray-300"}`}
-              />
-            ))}
-            <span className="text-xs text-gray-500 ml-1">(4.0)</span>
-          </div>
+        {/* Price - Fixed height */}
+        <div className="flex items-center gap-2 mb-4" style={{ height: "40px" }}>
+          {price_promotion > 0 ? (
+            <>
+              <span className="text-2xl font-bold text-red-500">{price_promotion.toLocaleString("vi-VN")}đ</span>
+              <span className="text-base text-gray-400 line-through">{price.toLocaleString("vi-VN")}đ</span>
+            </>
+          ) : (
+            <span className="text-2xl font-bold text-gray-900">{price.toLocaleString("vi-VN")}đ</span>
+          )}
         </div>
 
-        {/* Bottom Section: Price + Button */}
-        <div>
-          {/* Price - Fixed Height */}
-          <div className="flex items-center gap-2 mb-4 h-8">
-            {price_promotion > 0 ? (
-              <>
-                <span className="text-xl font-bold text-red-500">{price_promotion.toLocaleString("vi-VN")}đ</span>
-                <span className="text-sm text-gray-400 line-through">{price.toLocaleString("vi-VN")}đ</span>
-              </>
-            ) : (
-              <span className="text-xl font-bold text-gray-900">{price.toLocaleString("vi-VN")}đ</span>
-            )}
-          </div>
-
-          {/* Add to Cart Button - Fixed Height */}
+        {/* Add to Cart Button - Fixed at bottom */}
+        <div className="mt-auto">
           <button
-            className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm h-12 flex items-center justify-center"
+            className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-4 rounded-xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 active:scale-95 text-base flex items-center justify-center"
+            style={{ height: "56px" }}
             onClick={() => handleProductAction("addToCart")}
           >
-            <FontAwesomeIcon icon={faCartPlus} className="mr-2 text-sm" />
-            Thêm vào giỏ
+            <FontAwesomeIcon icon={faCartPlus} className="mr-2 text-base" />
+            Thêm vào giỏ hàng
           </button>
         </div>
       </div>

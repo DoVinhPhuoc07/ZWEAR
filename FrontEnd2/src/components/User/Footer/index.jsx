@@ -50,7 +50,7 @@ const Footer = () => {
             <h2 className="text-xl font-semibold mb-2">Liên Hệ</h2>
             <ul className="text-sm space-y-2">
               <li>123 Quang Trung, P.10, Q. Gò Vấp, TP Hồ Chí Minh</li>
-              <li>Email: fashionverse.support@gmail.com</li>
+              <li>Email: zwear.support@gmail.com</li>
               <li>Điện thoại: +028 7303 1234</li>
             </ul>
           </div>

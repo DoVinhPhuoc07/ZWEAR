@@ -1,19 +1,123 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import Product from "../ui/Product";
-import { FaArrowLeft, FaArrowRight, FaFilter } from 'react-icons/fa';
-import Loading from "../ui/Loading";
-import { API_URL } from "../../../../configs/varibles";
+"use client"
+
+import { useState, useEffect, useMemo } from "react"
+import axios from "axios"
+import Product from "../ui/Product"
+import { FaArrowLeft, FaArrowRight, FaFilter, FaSearch, FaList, FaTh } from "react-icons/fa"
+import Loading from "../ui/Loading"
+import { API_URL } from "../../../../configs/varibles"
+
+// Tách FilterSection ra ngoài component chính
+const FilterSection = ({
+  searchTerm,
+  setSearchTerm,
+  selectedCategory,
+  setSelectedCategory,
+  sortBy,
+  setSortBy,
+  productsPerPage,
+  setProductsPerPage,
+  categories,
+  clearFilters,
+  showFilters,
+}) => (
+  <div
+    className={`filter-container bg-white/90 backdrop-blur-sm p-6 rounded-3xl shadow-2xl border border-blue-100/50 transition-all duration-300 ${showFilters ? "block" : "hidden lg:block"}`}
+  >
+    <div className="flex items-center justify-between mb-6">
+      <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+        <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg">
+          <FaFilter className="text-white text-sm" />
+        </div>
+        Bộ lọc
+      </h3>
+      <button
+        onClick={clearFilters}
+        className="text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors"
+      >
+        Xóa bộ lọc
+      </button>
+    </div>
+
+    <div className="space-y-6">
+      {/* Search */}
+      <div>
+        <label className="block text-sm font-semibold text-gray-700 mb-2">Tìm kiếm sản phẩm</label>
+        <div className="relative">
+          <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm" />
+          <input
+            id="product-search"
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Nhập tên sản phẩm..."
+            className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50 transition-all"
+            autoComplete="off"
+          />
+        </div>
+      </div>
+
+      {/* Category Filter */}
+      <div>
+        <label className="block text-sm font-semibold text-gray-700 mb-2">Danh mục</label>
+        <select
+          value={selectedCategory}
+          onChange={(e) => setSelectedCategory(Number(e.target.value))}
+          className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50 transition-all"
+        >
+          <option value="">Tất cả danh mục</option>
+          {categories.map((category) => (
+            <option key={category.category_id} value={category.category_id}>
+              {category.category_name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Sort Filter */}
+      <div>
+        <label className="block text-sm font-semibold text-gray-700 mb-2">Sắp xếp theo</label>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50 transition-all"
+        >
+          <option value="newest">Mới nhất</option>
+          <option value="price-low">Giá thấp đến cao</option>
+          <option value="price-high">Giá cao đến thấp</option>
+          <option value="name">Tên A-Z</option>
+        </select>
+      </div>
+
+      {/* Products per page */}
+      <div>
+        <label className="block text-sm font-semibold text-gray-700 mb-2">Hiển thị</label>
+        <select
+          value={productsPerPage}
+          onChange={(e) => setProductsPerPage(Number(e.target.value))}
+          className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50 transition-all"
+        >
+          <option value={12}>12 sản phẩm</option>
+          <option value={24}>24 sản phẩm</option>
+          <option value={36}>36 sản phẩm</option>
+        </select>
+      </div>
+    </div>
+  </div>
+)
 
 const Products = () => {
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [productsPerPage] = useState(12);
-  const [priceOption, setPriceOption] = useState("all");
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
+  const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [productsPerPage, setProductsPerPage] = useState(12)
+  const [priceOption, setPriceOption] = useState("all")
+  const [selectedCategory, setSelectedCategory] = useState("")
+  const [showFilters, setShowFilters] = useState(false)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [viewMode, setViewMode] = useState("grid")
+  const [sortBy, setSortBy] = useState("newest")
 
   useEffect(() => {
     const fetchData = async () => {
@@ -21,143 +125,186 @@ const Products = () => {
         const [productRes, categoryRes] = await Promise.all([
           axios.get(`${API_URL}/product`),
           axios.get(`${API_URL}/category`),
-        ]);
-        setProducts(productRes.data);
-        setCategories(categoryRes.data);
+        ])
+        setProducts(productRes.data)
+        setCategories(categoryRes.data)
       } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error("Error fetching data:", error)
       } finally {
-        setLoading(false);
+        setLoading(false)
       }
-    };
-    fetchData();
-  }, []);
+    }
+    fetchData()
+  }, [])
 
-  const filteredProducts = [...products]
-    .filter((product) => {
-      const isCategoryMatch = selectedCategory ? product.category_id === selectedCategory : true;
-      const isNotHidden = product.is_hidden === 0;
-      return isCategoryMatch && isNotHidden;
-    })
-    .sort((a, b) => {
-      const priceA = a.price_promotion || a.price;
-      const priceB = b.price_promotion || b.price;
-      if (priceOption === "low") {
-        return priceA - priceB;
-      } else if (priceOption === "high") {
-        return priceB - priceA;
-      }
-      return 0;
-    });
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchTerm, selectedCategory, sortBy])
 
-  const indexOfLastProduct = currentPage * productsPerPage;
-  const indexOfFirstProduct = indexOfLastProduct - productsPerPage;
-  const currentProducts = filteredProducts.slice(indexOfFirstProduct, indexOfLastProduct);
-  const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
+  const filteredProducts = useMemo(() => {
+    return [...products]
+      .filter((product) => {
+        const isCategoryMatch = selectedCategory ? product.category_id === selectedCategory : true
+        const isNotHidden = product.is_hidden === 0
+        const isSearchMatch = searchTerm === "" || product.product_name.toLowerCase().includes(searchTerm.toLowerCase())
+        return isCategoryMatch && isNotHidden && isSearchMatch
+      })
+      .sort((a, b) => {
+        const priceA = a.price_promotion || a.price
+        const priceB = b.price_promotion || b.price
+
+        switch (sortBy) {
+          case "price-low":
+            return priceA - priceB
+          case "price-high":
+            return priceB - priceA
+          case "name":
+            return a.product_name.localeCompare(b.product_name)
+          case "newest":
+          default:
+            return b.product_id - a.product_id
+        }
+      })
+  }, [products, selectedCategory, searchTerm, sortBy])
+
+  const indexOfLastProduct = currentPage * productsPerPage
+  const indexOfFirstProduct = indexOfLastProduct - productsPerPage
+  const currentProducts = filteredProducts.slice(indexOfFirstProduct, indexOfLastProduct)
+  const totalPages = Math.ceil(filteredProducts.length / productsPerPage)
 
   const handlePageChange = (pageNumber) => {
-    setCurrentPage(pageNumber);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  if (loading) {
-    return <Loading />;
+    setCurrentPage(pageNumber)
+    window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
-  const FilterSection = () => (
-    <div className={`filter-container bg-white p-6 rounded-2xl shadow-xl border border-blue-100 ${showFilters ? 'block' : 'hidden md:block'}`}>
-      <h3 className="text-2xl font-bold mb-8 text-blue-700 flex items-center gap-2">
-        <FaFilter className="text-blue-500" /> Bộ lọc sản phẩm
-      </h3>
-      <div className="space-y-8">
-        {/* Category Filter */}
-        <div>
-          <label htmlFor="category" className="block text-base font-semibold text-gray-700 mb-2">
-            Danh mục
-          </label>
-          <select
-            id="category"
-            value={selectedCategory}
-            onChange={(e) => {
-              setSelectedCategory(Number(e.target.value));
-              setCurrentPage(1);
-            }}
-            className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-gray-50"
-          >
-            <option value="">Tất cả</option>
-            {categories.map((category) => (
-              <option key={category.category_id} value={category.category_id}>
-                {category.category_name}
-              </option>
-            ))}
-          </select>
-        </div>
-        {/* Price Filter */}
-        <div>
-          <label htmlFor="price" className="block text-base font-semibold text-gray-700 mb-2">
-            Giá
-          </label>
-          <select
-            id="price"
-            value={priceOption}
-            onChange={(e) => {
-              setPriceOption(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-gray-50"
-          >
-            <option value="all">Tất cả</option>
-            <option value="low">Giá thấp đến cao</option>
-            <option value="high">Giá cao đến thấp</option>
-          </select>
-        </div>
-      </div>
-    </div>
-  );
+  const clearFilters = () => {
+    setSelectedCategory("")
+    setPriceOption("all")
+    setSearchTerm("")
+    setSortBy("newest")
+    setCurrentPage(1)
+  }
+
+  if (loading) {
+    return <Loading />
+  }
 
   return (
-    <div className="bg-gradient-to-br from-blue-50 to-pink-50 min-h-screen py-10">
-      <div className="container mx-auto px-2 md:px-6">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
+      {/* Hero Section */}
+      <div className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white py-16">
+        <div className="container mx-auto px-4">
+          <div className="text-center">
+            <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
+              Khám phá sản phẩm
+            </h1>
+            <p className="text-xl text-blue-100 max-w-2xl mx-auto">
+              Tìm kiếm những sản phẩm tuyệt vời với chất lượng cao và giá cả hợp lý
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-8">
         {/* Mobile Filter Toggle */}
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className="md:hidden w-full mb-4 p-3 bg-gradient-to-r from-blue-600 to-pink-500 text-white rounded-xl font-semibold flex items-center justify-center gap-2 shadow"
+          className="lg:hidden w-full mb-6 p-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-2xl font-semibold flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transition-all transform hover:scale-105"
         >
           <FaFilter />
-          {showFilters ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
+          {showFilters ? "Ẩn bộ lọc" : "Hiện bộ lọc"}
         </button>
 
-        <div className="flex flex-col md:flex-row gap-8">
-          {/* Filters */}
-          <div className="md:w-1/4">
-            <FilterSection />
+        <div className="flex flex-col lg:flex-row gap-8">
+          {/* Filters Sidebar */}
+          <div className="lg:w-80 flex-shrink-0">
+            <FilterSection
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              selectedCategory={selectedCategory}
+              setSelectedCategory={setSelectedCategory}
+              sortBy={sortBy}
+              setSortBy={setSortBy}
+              productsPerPage={productsPerPage}
+              setProductsPerPage={setProductsPerPage}
+              categories={categories}
+              clearFilters={clearFilters}
+              showFilters={showFilters}
+            />
           </div>
 
-          {/* Products Grid */}
+          {/* Main Content */}
           <div className="flex-1">
-            <div className="mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-              <h2 className="text-3xl font-extrabold text-gray-800 tracking-tight">Tất cả Sản phẩm</h2>
-              <span className="text-gray-600 text-lg bg-white px-4 py-2 rounded-full shadow">
-                {filteredProducts.length} sản phẩm
-              </span>
+            {/* Header with Results and View Options */}
+            <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 mb-8 shadow-lg border border-gray-100">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-800 mb-1">Tất cả sản phẩm</h2>
+                  <p className="text-gray-600">
+                    Tìm thấy <span className="font-semibold text-blue-600">{filteredProducts.length}</span> sản phẩm
+                    {searchTerm && (
+                      <span className="ml-1">
+                        cho "<span className="font-semibold">{searchTerm}</span>"
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setViewMode("grid")}
+                    className={`p-2 rounded-lg transition-all ${
+                      viewMode === "grid"
+                        ? "bg-blue-600 text-white shadow-lg"
+                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    }`}
+                  >
+                    <FaTh />
+                  </button>
+                  <button
+                    onClick={() => setViewMode("list")}
+                    className={`p-2 rounded-lg transition-all ${
+                      viewMode === "list"
+                        ? "bg-blue-600 text-white shadow-lg"
+                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    }`}
+                  >
+                    <FaList />
+                  </button>
+                </div>
+              </div>
             </div>
 
+            {/* Products Grid/List */}
             {filteredProducts.length === 0 ? (
-              <div className="bg-white rounded-2xl shadow-lg p-10 text-center max-w-lg mx-auto mt-16">
-                <img
-                  src="https://cdn-icons-png.flaticon.com/512/4076/4076549.png"
-                  alt="No products"
-                  className="w-24 h-24 mx-auto mb-4 opacity-70"
-                />
-                <p className="text-gray-600 mb-4 text-lg">Không có sản phẩm nào phù hợp</p>
+              <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl p-12 text-center max-w-2xl mx-auto">
+                <div className="w-32 h-32 mx-auto mb-6 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center">
+                  <FaSearch className="text-4xl text-gray-400" />
+                </div>
+                <h3 className="text-2xl font-bold text-gray-800 mb-4">Không tìm thấy sản phẩm</h3>
+                <p className="text-gray-600 mb-6 text-lg">Không có sản phẩm nào phù hợp với bộ lọc của bạn</p>
+                <button
+                  onClick={clearFilters}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-3 rounded-xl font-semibold hover:shadow-lg transition-all transform hover:scale-105"
+                >
+                  Xóa bộ lọc
+                </button>
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {currentProducts.map((product) => (
+                <div
+                  className={`grid gap-6 ${
+                    viewMode === "grid" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid-cols-1"
+                  }`}
+                >
+                  {currentProducts.map((product, index) => (
                     <div
                       key={product.product_id}
-                      className="transition-transform hover:-translate-y-2 hover:shadow-2xl rounded-2xl bg-white"
+                      className="group transition-all duration-300 hover:-translate-y-1"
+                      style={{
+                        animationDelay: `${index * 100}ms`,
+                        animation: "fadeInUp 0.6s ease-out forwards",
+                      }}
                     >
                       <Product shopItems={product} />
                     </div>
@@ -166,36 +313,60 @@ const Products = () => {
 
                 {/* Pagination */}
                 {totalPages > 1 && (
-                  <div className="mt-12 flex justify-center items-center gap-2">
-                    <button
-                      onClick={() => handlePageChange(currentPage - 1)}
-                      disabled={currentPage === 1}
-                      className="p-3 rounded-full bg-white border shadow hover:bg-blue-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <FaArrowLeft className="w-5 h-5" />
-                    </button>
-                    <div className="flex gap-2">
-                      {[...Array(totalPages)].map((_, index) => (
+                  <div className="mt-12 bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg">
+                    <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                      <p className="text-gray-600">
+                        Hiển thị {indexOfFirstProduct + 1}-{Math.min(indexOfLastProduct, filteredProducts.length)}
+                        trong tổng số {filteredProducts.length} sản phẩm
+                      </p>
+
+                      <div className="flex items-center gap-2">
                         <button
-                          key={index + 1}
-                          onClick={() => handlePageChange(index + 1)}
-                          className={`w-10 h-10 rounded-full font-bold transition
-                            ${currentPage === index + 1
-                              ? 'bg-gradient-to-r from-blue-600 to-pink-500 text-white shadow'
-                              : 'bg-white border hover:bg-blue-50 text-blue-700'
-                            }`}
+                          onClick={() => handlePageChange(currentPage - 1)}
+                          disabled={currentPage === 1}
+                          className="p-3 rounded-xl bg-white border border-gray-200 shadow hover:bg-blue-50 hover:border-blue-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-gray-200"
                         >
-                          {index + 1}
+                          <FaArrowLeft className="w-4 h-4" />
                         </button>
-                      ))}
+
+                        <div className="flex gap-1">
+                          {[...Array(Math.min(totalPages, 7))].map((_, index) => {
+                            let pageNumber
+                            if (totalPages <= 7) {
+                              pageNumber = index + 1
+                            } else if (currentPage <= 4) {
+                              pageNumber = index + 1
+                            } else if (currentPage >= totalPages - 3) {
+                              pageNumber = totalPages - 6 + index
+                            } else {
+                              pageNumber = currentPage - 3 + index
+                            }
+
+                            return (
+                              <button
+                                key={pageNumber}
+                                onClick={() => handlePageChange(pageNumber)}
+                                className={`w-12 h-12 rounded-xl font-semibold transition-all ${
+                                  currentPage === pageNumber
+                                    ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg transform scale-105"
+                                    : "bg-white border border-gray-200 text-gray-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600"
+                                }`}
+                              >
+                                {pageNumber}
+                              </button>
+                            )
+                          })}
+                        </div>
+
+                        <button
+                          onClick={() => handlePageChange(currentPage + 1)}
+                          disabled={currentPage === totalPages}
+                          className="p-3 rounded-xl bg-white border border-gray-200 shadow hover:bg-blue-50 hover:border-blue-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-gray-200"
+                        >
+                          <FaArrowRight className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      onClick={() => handlePageChange(currentPage + 1)}
-                      disabled={currentPage === totalPages}
-                      className="p-3 rounded-full bg-white border shadow hover:bg-blue-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <FaArrowRight className="w-5 h-5" />
-                    </button>
                   </div>
                 )}
               </>
@@ -203,8 +374,21 @@ const Products = () => {
           </div>
         </div>
       </div>
-    </div>
-  );
-};
 
-export default Products;
+      <style jsx>{`
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(30px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
+    </div>
+  )
+}
+
+export default Products
