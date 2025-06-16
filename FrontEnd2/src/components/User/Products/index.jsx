@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import Product from "../ui/Product";
-import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
+import { FaArrowLeft, FaArrowRight, FaFilter } from 'react-icons/fa';
 import Loading from "../ui/Loading";
 import { API_URL } from "../../../../configs/varibles";
 
@@ -22,7 +22,6 @@ const Products = () => {
           axios.get(`${API_URL}/product`),
           axios.get(`${API_URL}/category`),
         ]);
-
         setProducts(productRes.data);
         setCategories(categoryRes.data);
       } catch (error) {
@@ -31,7 +30,6 @@ const Products = () => {
         setLoading(false);
       }
     };
-
     fetchData();
   }, []);
 
@@ -67,14 +65,15 @@ const Products = () => {
   }
 
   const FilterSection = () => (
-    <div className={`filter-container bg-white p-4 rounded-lg shadow-md ${showFilters ? 'block' : 'hidden md:block'}`}>
-      <h3 className="text-xl font-semibold mb-6">Lọc Sản phẩm</h3>
-
-      <div className="space-y-6">
+    <div className={`filter-container bg-white p-6 rounded-2xl shadow-xl border border-blue-100 ${showFilters ? 'block' : 'hidden md:block'}`}>
+      <h3 className="text-2xl font-bold mb-8 text-blue-700 flex items-center gap-2">
+        <FaFilter className="text-blue-500" /> Bộ lọc sản phẩm
+      </h3>
+      <div className="space-y-8">
         {/* Category Filter */}
-        <div className="category-filter">
-          <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-2">
-            Danh mục:
+        <div>
+          <label htmlFor="category" className="block text-base font-semibold text-gray-700 mb-2">
+            Danh mục
           </label>
           <select
             id="category"
@@ -83,7 +82,7 @@ const Products = () => {
               setSelectedCategory(Number(e.target.value));
               setCurrentPage(1);
             }}
-            className="w-full p-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-gray-50"
           >
             <option value="">Tất cả</option>
             {categories.map((category) => (
@@ -93,11 +92,10 @@ const Products = () => {
             ))}
           </select>
         </div>
-
         {/* Price Filter */}
-        <div className="price-filter">
-          <label htmlFor="price" className="block text-sm font-medium text-gray-700 mb-2">
-            Giá:
+        <div>
+          <label htmlFor="price" className="block text-base font-semibold text-gray-700 mb-2">
+            Giá
           </label>
           <select
             id="price"
@@ -106,7 +104,7 @@ const Products = () => {
               setPriceOption(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full p-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-gray-50"
           >
             <option value="all">Tất cả</option>
             <option value="low">Giá thấp đến cao</option>
@@ -118,72 +116,91 @@ const Products = () => {
   );
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Mobile Filter Toggle */}
-      <button
-        onClick={() => setShowFilters(!showFilters)}
-        className="md:hidden w-full mb-4 p-3 bg-blue-600 text-white rounded-lg flex items-center justify-center gap-2"
-      >
-        <i className="fas fa-filter"></i>
-        {showFilters ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
-      </button>
+    <div className="bg-gradient-to-br from-blue-50 to-pink-50 min-h-screen py-10">
+      <div className="container mx-auto px-2 md:px-6">
+        {/* Mobile Filter Toggle */}
+        <button
+          onClick={() => setShowFilters(!showFilters)}
+          className="md:hidden w-full mb-4 p-3 bg-gradient-to-r from-blue-600 to-pink-500 text-white rounded-xl font-semibold flex items-center justify-center gap-2 shadow"
+        >
+          <FaFilter />
+          {showFilters ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
+        </button>
 
-      <div className="flex flex-col md:flex-row gap-6">
-        {/* Filters */}
-        <div className="md:w-1/4">
-          <FilterSection />
-        </div>
-
-        {/* Products Grid */}
-        <div className="flex-1">
-          <div className="mb-6 flex justify-between items-center">
-            <h2 className="text-2xl font-bold">Tất cả Sản phẩm</h2>
-            <span className="text-gray-600">
-              {filteredProducts.length} sản phẩm
-            </span>
+        <div className="flex flex-col md:flex-row gap-8">
+          {/* Filters */}
+          <div className="md:w-1/4">
+            <FilterSection />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {currentProducts.map((product) => (
-              <Product key={product.product_id} shopItems={product} />
-            ))}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="mt-8 flex justify-center items-center gap-2">
-              <button
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className="p-2 border rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
-              >
-                <FaArrowLeft className="w-4 h-4" />
-              </button>
-
-              <div className="flex gap-2">
-                {[...Array(totalPages)].map((_, index) => (
-                  <button
-                    key={index + 1}
-                    onClick={() => handlePageChange(index + 1)}
-                    className={`w-10 h-10 rounded-lg ${currentPage === index + 1
-                      ? 'bg-blue-600 text-white'
-                      : 'border hover:bg-gray-100'
-                      }`}
-                  >
-                    {index + 1}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className="p-2 border rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
-              >
-                <FaArrowRight className="w-4 h-4" />
-              </button>
+          {/* Products Grid */}
+          <div className="flex-1">
+            <div className="mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+              <h2 className="text-3xl font-extrabold text-gray-800 tracking-tight">Tất cả Sản phẩm</h2>
+              <span className="text-gray-600 text-lg bg-white px-4 py-2 rounded-full shadow">
+                {filteredProducts.length} sản phẩm
+              </span>
             </div>
-          )}
+
+            {filteredProducts.length === 0 ? (
+              <div className="bg-white rounded-2xl shadow-lg p-10 text-center max-w-lg mx-auto mt-16">
+                <img
+                  src="https://cdn-icons-png.flaticon.com/512/4076/4076549.png"
+                  alt="No products"
+                  className="w-24 h-24 mx-auto mb-4 opacity-70"
+                />
+                <p className="text-gray-600 mb-4 text-lg">Không có sản phẩm nào phù hợp</p>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {currentProducts.map((product) => (
+                    <div
+                      key={product.product_id}
+                      className="transition-transform hover:-translate-y-2 hover:shadow-2xl rounded-2xl bg-white"
+                    >
+                      <Product shopItems={product} />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="mt-12 flex justify-center items-center gap-2">
+                    <button
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                      className="p-3 rounded-full bg-white border shadow hover:bg-blue-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <FaArrowLeft className="w-5 h-5" />
+                    </button>
+                    <div className="flex gap-2">
+                      {[...Array(totalPages)].map((_, index) => (
+                        <button
+                          key={index + 1}
+                          onClick={() => handlePageChange(index + 1)}
+                          className={`w-10 h-10 rounded-full font-bold transition
+                            ${currentPage === index + 1
+                              ? 'bg-gradient-to-r from-blue-600 to-pink-500 text-white shadow'
+                              : 'bg-white border hover:bg-blue-50 text-blue-700'
+                            }`}
+                        >
+                          {index + 1}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                      className="p-3 rounded-full bg-white border shadow hover:bg-blue-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <FaArrowRight className="w-5 h-5" />
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

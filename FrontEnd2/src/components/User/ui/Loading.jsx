@@ -1,195 +1,41 @@
-export default function Loading() {
+const Loading = () => {
   return (
-    <div className="fixed w-full h-full bg-black top-0 z-50">
-      <div className="socket">
-        <div className="gel center-gel">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c1 r1">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c2 r1">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c3 r1">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c4 r1">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c5 r1">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c6 r1">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
+    <div className="flex flex-col items-center justify-center p-8">
+      {/* Main Spinner */}
+      <div className="relative">
+        {/* Outer Ring */}
+        <div className="w-20 h-20 border-4 border-blue-200 rounded-full animate-spin border-t-blue-600"></div>
 
-        <div className="gel c7 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
+        {/* Inner Ring */}
+        <div
+          className="absolute inset-2 w-12 h-12 border-4 border-purple-200 rounded-full animate-spin border-t-purple-600"
+          style={{ animationDirection: "reverse", animationDuration: "1s" }}
+        ></div>
 
-        <div className="gel c8 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c9 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c10 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c11 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c12 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c13 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c14 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c15 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c16 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c17 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c18 r2">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c19 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c20 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c21 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c22 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c23 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c24 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c25 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c26 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c28 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c29 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c30 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c31 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c32 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c33 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c34 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c35 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c36 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
-        </div>
-        <div className="gel c37 r3">
-          <div className="hex-brick h1"></div>
-          <div className="hex-brick h2"></div>
-          <div className="hex-brick h3"></div>
+        {/* Center Dot */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="w-3 h-3 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full animate-pulse"></div>
         </div>
       </div>
+
+      {/* Loading Text */}
+      <div className="mt-6 text-center">
+        <h3 className="text-lg font-semibold text-gray-700 mb-2">Đang tải...</h3>
+        <p className="text-sm text-gray-500">Vui lòng chờ trong giây lát</p>
+      </div>
+
+      {/* Loading Dots */}
+      <div className="flex gap-1 mt-4">
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className="w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full animate-bounce"
+            style={{ animationDelay: `${i * 0.2}s` }}
+          ></div>
+        ))}
+      </div>
     </div>
-  );
+  )
 }
+
+export default Loading

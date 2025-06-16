@@ -45,7 +45,8 @@ module.exports = (sequelize, DataTypes) => {
                 defaultValue: DataTypes.NOW,
             },
             confirmation_token: {
-                type: DataTypes.STRING,
+                type: DataTypes.STRING(512),
+                allowNull: true,
             },
             is_confirmed: {
                 type: DataTypes.BOOLEAN,

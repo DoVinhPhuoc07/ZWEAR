@@ -1,14 +1,12 @@
 import axios from "axios";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from 'react-router-dom';
-import { useDispatch } from "react-redux";
-import { updateCartDetail, removeItemFromCart, setCartItems } from '../../../../redux/slices/cartslice';
+import { useDispatch, useSelector } from "react-redux";
+import { updateCartDetail, setCartItems } from '../../../../redux/slices/cartslice';
 import { setSelectedItems } from '../../../../redux/slices/orderslice';
-import { useSelector } from 'react-redux';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faTrash, faShoppingCart } from '@fortawesome/free-solid-svg-icons';
 import { toast, Toaster } from 'react-hot-toast';
-import "react-toastify/dist/ReactToastify.css";
 import { API_URL } from "../../../../configs/varibles";
 
 const Cart = () => {
@@ -17,8 +15,6 @@ const Cart = () => {
   const [loading, setLoading] = useState(true);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const totalPrice = useSelector((state) => state.order.totalPrice);
-  const voucher = 0;
   const reduxSelectedProducts = useSelector((state) => state.order.selectedItems);
 
   useEffect(() => {
@@ -28,13 +24,11 @@ const Cart = () => {
   useEffect(() => {
     const getCart = async () => {
       try {
-        const response = await axios.get(`${API_URL}/cart`, {
-          withCredentials: true,
-        });
+        const response = await axios.get(`${API_URL}/cart`, { withCredentials: true });
         setCart(response.data.cart || { cartDetail: [] });
-        setLoading(false);
       } catch (error) {
-        console.error('Error fetching cart:', error.response?.data?.message || error.message);
+        toast.error(error.response?.data?.message || "Không thể tải giỏ hàng!");
+      } finally {
         setLoading(false);
       }
     };
@@ -46,25 +40,23 @@ const Cart = () => {
       const isAlreadySelected = prevSelected.some(
         (product) => product.cart_detail_id === cartDetail.cart_detail_id
       );
-
       const updatedSelectedProducts = isAlreadySelected
         ? prevSelected.filter(
-          (product) => product.cart_detail_id !== cartDetail.cart_detail_id
-        )
+            (product) => product.cart_detail_id !== cartDetail.cart_detail_id
+          )
         : [
-          ...prevSelected,
-          {
-            cart_detail_id: cartDetail.cart_detail_id,
-            product_detail_id: cartDetail.product_detail_id,
-            product_name: cartDetail.ProductDetail?.product?.product_name || '',
-            price: cartDetail.ProductDetail?.product?.price || 0,
-            quantity: cartDetail.quantity || 1,
-            size: cartDetail.ProductDetail?.size?.size_name,
-            color: cartDetail.ProductDetail?.color?.color_name,
-            img_url: cartDetail.ProductDetail?.productImage?.img_url || '',
-          },
-        ];
-
+            ...prevSelected,
+            {
+              cart_detail_id: cartDetail.cart_detail_id,
+              product_detail_id: cartDetail.product_detail_id,
+              product_name: cartDetail.ProductDetail?.product?.product_name || '',
+              price: cartDetail.ProductDetail?.product?.price || 0,
+              quantity: cartDetail.quantity || 1,
+              size: cartDetail.ProductDetail?.size?.size_name,
+              color: cartDetail.ProductDetail?.color?.color_name,
+              img_url: cartDetail.ProductDetail?.productImage?.img_url || '',
+            },
+          ];
       dispatch(setSelectedItems(updatedSelectedProducts));
       return updatedSelectedProducts;
     });
@@ -73,20 +65,18 @@ const Cart = () => {
   const handleSelectAll = () => {
     const isAllSelected = cart.cartDetail.length > 0 &&
       selectedProducts.length === cart.cartDetail.length;
-
     const updatedSelectedProducts = isAllSelected
       ? []
       : cart.cartDetail.map((cartDetail) => ({
-        cart_detail_id: cartDetail.cart_detail_id,
-        product_detail_id: cartDetail.product_detail_id,
-        product_name: cartDetail.ProductDetail?.product?.product_name || '',
-        price: cartDetail.ProductDetail?.product?.price || 0,
-        quantity: cartDetail.quantity || 1,
-        size: cartDetail.ProductDetail?.size?.size_name || '',
-        color: cartDetail.ProductDetail?.color?.color_name || '',
-        img_url: cartDetail.ProductDetail?.productImage?.img_url || '',
-      }));
-
+          cart_detail_id: cartDetail.cart_detail_id,
+          product_detail_id: cartDetail.product_detail_id,
+          product_name: cartDetail.ProductDetail?.product?.product_name || '',
+          price: cartDetail.ProductDetail?.product?.price || 0,
+          quantity: cartDetail.quantity || 1,
+          size: cartDetail.ProductDetail?.size?.size_name || '',
+          color: cartDetail.ProductDetail?.color?.color_name || '',
+          img_url: cartDetail.ProductDetail?.productImage?.img_url || '',
+        }));
     setSelectedProducts(updatedSelectedProducts);
     dispatch(setSelectedItems(updatedSelectedProducts));
   };
@@ -99,174 +89,173 @@ const Cart = () => {
         { product_detail_id },
         { withCredentials: true }
       );
-
-      const updatedCart = {
-        cartDetail: cart.cartDetail.map((item) => {
-          if (item.ProductDetail.product_detail_id === product_detail_id) {
-            const newQuantity = action === 'increase'
-              ? item.quantity + 1
-              : Math.max(1, item.quantity - 1);
-            return { ...item, quantity: newQuantity };
-          }
-          return item;
-        })
-      };
-
-      setCart(updatedCart);
-
-      const updatedSelectedProducts = selectedProducts.map((product) =>
-        product.product_detail_id === product_detail_id
-          ? { ...product, quantity: action === 'increase' ? product.quantity + 1 : Math.max(1, product.quantity - 1) }
-          : product
+      setCart((prevCart) => ({
+        ...prevCart,
+        cartDetail: prevCart.cartDetail.map((item) =>
+          item.ProductDetail.product_detail_id === product_detail_id
+            ? {
+                ...item,
+                quantity:
+                  action === 'increase'
+                    ? item.quantity + 1
+                    : Math.max(1, item.quantity - 1),
+              }
+            : item
+        ),
+      }));
+      setSelectedProducts((prev) =>
+        prev.map((product) =>
+          product.product_detail_id === product_detail_id
+            ? {
+                ...product,
+                quantity:
+                  action === 'increase'
+                    ? product.quantity + 1
+                    : Math.max(1, product.quantity - 1),
+              }
+            : product
+        )
       );
-
-      dispatch(setSelectedItems(updatedSelectedProducts));
-      setSelectedProducts(updatedSelectedProducts);
-
     } catch (error) {
-      console.error(`Error ${action}ing quantity:`, error);
+      toast.error("Lỗi cập nhật số lượng!");
     }
   };
 
   const handleRemove = async (product_detail_id) => {
     try {
-      // Perform the delete operation
       await axios.delete(`${API_URL}/cart/${product_detail_id}`, {
         data: { product_detail_id },
         withCredentials: true,
       });
-
-      // Update the cart after removing the item
-      const updatedCart = {
-        cartDetail: cart.cartDetail.filter(
+      setCart((prevCart) => ({
+        ...prevCart,
+        cartDetail: prevCart.cartDetail.filter(
           (item) => item.ProductDetail.product_detail_id !== product_detail_id
-        )
-      };
-
-      setCart(updatedCart);
-      dispatch(updateCartDetail(updatedCart.cartDetail));
-
-      const updatedSelectedProducts = selectedProducts.filter(
-        (product) => product.product_detail_id !== product_detail_id
+        ),
+      }));
+      setSelectedProducts((prev) =>
+        prev.filter((product) => product.product_detail_id !== product_detail_id)
       );
-      setSelectedProducts(updatedSelectedProducts);
-      dispatch(setSelectedItems(updatedSelectedProducts));
-      toast.success("Sản phẩm đã được xóa khỏi giỏ hàng!", {
-        autoClose: 3000,
-      });
+      toast.success("Đã xóa sản phẩm khỏi giỏ hàng!");
     } catch (error) {
-      // Show error toast
-      toast.dismiss(confirmToast); // Dismiss the loading toast
-      toast.error("Lỗi khi xóa sản phẩm!", {  
-        autoClose: 3000,
-      });
-      console.error('Error removing item:', error);
+      toast.error("Lỗi khi xóa sản phẩm!");
     }
   };
 
+  const totalPrice = selectedProducts.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
+
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900"></div>
+      <div className="flex flex-col items-center justify-center min-h-screen">
+        <span className="animate-spin rounded-full h-16 w-16 border-b-4 border-blue-500 mb-4"></span>
+        <p className="text-lg text-gray-600">Đang tải giỏ hàng...</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-gray-50 py-8">
-      <div className="container mx-auto px-4">
-        <h1 className="text-2xl md:text-3xl font-bold mb-6 text-gray-700">Giỏ hàng</h1>
-
+    <div className="bg-gradient-to-br from-blue-50 to-pink-50 min-h-screen py-10">
+      <div className="container mx-auto px-2 md:px-6">
+        <div className="flex items-center mb-8">
+          <FontAwesomeIcon icon={faShoppingCart} className="text-3xl text-blue-600 mr-3" />
+          <h1 className="text-3xl font-bold text-gray-800">Giỏ hàng của bạn</h1>
+        </div>
         {cart.cartDetail.length === 0 ? (
-          <div className="bg-white rounded-lg shadow-lg p-8 text-center">
-            <p className="text-gray-600 mb-4">Giỏ hàng của bạn đang trống</p>
+          <div className="bg-white rounded-xl shadow-lg p-10 text-center max-w-lg mx-auto">
+            <img
+              src="https://cdn-icons-png.flaticon.com/512/2038/2038854.png"
+              alt="Empty cart"
+              className="w-24 h-24 mx-auto mb-4 opacity-70"
+            />
+            <p className="text-gray-600 mb-4 text-lg">Giỏ hàng của bạn đang trống</p>
             <button
               onClick={() => navigate('/')}
-              className="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition"
+              className="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition"
             >
               Tiếp tục mua sắm
             </button>
           </div>
         ) : (
-          <div className="flex flex-col lg:flex-row gap-6">
+          <div className="flex flex-col lg:flex-row gap-8">
             {/* Cart Items */}
             <div className="lg:w-3/4">
-              <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-                {/* Desktop Table */}
+              <div className="bg-white rounded-xl shadow-lg overflow-hidden">
                 <table className="w-full hidden md:table">
                   <thead>
-                    <tr className="bg-gray-50">
-                      <th className="p-4 text-left w-fit text-center">
+                    <tr className="bg-blue-50">
+                      <th className="p-4 text-center">
                         <input
                           type="checkbox"
                           onChange={handleSelectAll}
-                          checked={cart.cartDetail.length > 0 && selectedProducts.length === cart.cartDetail.length}
-                          className="w-4 h-4 rounded border-gray-300"
+                          checked={
+                            cart.cartDetail.length > 0 &&
+                            selectedProducts.length === cart.cartDetail.length
+                          }
+                          className="w-5 h-5 accent-blue-600"
                         />
                       </th>
-                      <th className="p-4 text-center font-semibold text-gray-600 w-[500px]">Sản phẩm</th>
-                      <th className="p-4 text-center font-semibold text-gray-600">Số lượng</th>
-                      <th className="p-4 text-center font-semibold text-gray-600">Tổng cộng</th>
-                      <th className="p-4 text-center font-semibold text-gray-600">Thao tác</th>
+                      <th className="p-4 text-center font-semibold text-gray-700 w-[350px]">Sản phẩm</th>
+                      <th className="p-4 text-center font-semibold text-gray-700">Số lượng</th>
+                      <th className="p-4 text-center font-semibold text-gray-700">Tổng cộng</th>
+                      <th className="p-4 text-center font-semibold text-gray-700">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
                     {cart.cartDetail.map((item) => (
-                      <tr key={item.cart_detail_id} className="border-t">
-                        <td className="p-4">
+                      <tr key={item.cart_detail_id} className="border-t hover:bg-blue-50 transition">
+                        <td className="p-4 text-center">
                           <input
                             type="checkbox"
                             checked={selectedProducts.some(
                               (product) => product.cart_detail_id === item.cart_detail_id
                             )}
                             onChange={() => handleCheckboxChange(item)}
-                            className="w-4 h-4 rounded border-gray-300"
+                            className="w-5 h-5 accent-blue-600"
                           />
                         </td>
                         <td className="p-4">
-                          <div className="flex items-center">
+                          <div className="flex items-center gap-4">
                             <img
                               src={`${API_URL}/img/${item.ProductDetail.productImage?.img_url}`}
                               alt={item.ProductDetail.product.product_name}
-                              className="w-16 h-16 object-cover rounded-md"
+                              className="w-16 h-16 object-cover rounded-lg border"
                             />
-                            <div className="ml-4">
-                              <h3 className="font-medium text-gray-900 text-left text-[15px]">{item.ProductDetail.product.product_name}</h3>
-                              <p className="text-sm text-left text-gray-500">
+                            <div>
+                              <h3 className="font-semibold text-gray-900">{item.ProductDetail.product.product_name}</h3>
+                              <div className="text-sm text-gray-500">
                                 {item.ProductDetail.color.color_name} - {item.ProductDetail.size.size_name}
-                              </p>
-                              <p className="text-left">
+                              </div>
+                              <div className="text-blue-600 font-bold">
                                 {item.ProductDetail.product.price.toLocaleString()}₫
-                              </p>
+                              </div>
                             </div>
                           </div>
                         </td>
-                        <td className="p-4">
-                          <div className="flex items-center justify-center">
+                        <td className="p-4 text-center">
+                          <div className="flex items-center justify-center gap-2">
                             <button
                               onClick={() => handleQuantityChange(item.ProductDetail.product_detail_id, 'decrease')}
-                              className="w-8 h-8 flex items-center justify-center border rounded-l hover:bg-gray-100"
-                            >
-                              -
-                            </button>
-                            <span className="w-12 h-8 flex items-center justify-center border-t border-b">
+                              className="w-8 h-8 flex items-center justify-center border rounded-l hover:bg-blue-100"
+                            >-</button>
+                            <span className="w-10 h-8 flex items-center justify-center border-t border-b">
                               {item.quantity}
                             </span>
                             <button
                               onClick={() => handleQuantityChange(item.ProductDetail.product_detail_id, 'increase')}
-                              className="w-8 h-8 flex items-center justify-center border rounded-r hover:bg-gray-100"
-                            >
-                              +
-                            </button>
+                              className="w-8 h-8 flex items-center justify-center border rounded-r hover:bg-blue-100"
+                            >+</button>
                           </div>
                         </td>
-                        <td className="p-4 text-center">
+                        <td className="p-4 text-center font-semibold text-blue-700">
                           {(item.ProductDetail.product.price * item.quantity).toLocaleString()}₫
                         </td>
                         <td className="p-4 text-center">
                           <button
                             onClick={() => handleRemove(item.ProductDetail.product_detail_id)}
-                            className="text-red-500 hover:text-red-700"
+                            className="text-red-500 hover:text-red-700 transition"
                           >
                             <FontAwesomeIcon icon={faTrash} />
                           </button>
@@ -275,72 +264,60 @@ const Cart = () => {
                     ))}
                   </tbody>
                 </table>
-
                 {/* Mobile List */}
                 <div className="md:hidden divide-y">
                   {cart.cartDetail.map((item) => (
-                    <div key={item.cart_detail_id} className="p-4">
-                      <div className="flex items-start space-x-4">
-                        <input
-                          type="checkbox"
-                          checked={selectedProducts.some(
-                            (product) => product.cart_detail_id === item.cart_detail_id
-                          )}
-                          onChange={() => handleCheckboxChange(item)}
-                          className="mt-1 w-4 h-4 rounded border-gray-300 self-center "
-                        />
-                        <img
-                          src={`${API_URL}/img/${item.ProductDetail.productImage?.img_url}`}
-                          alt={item.ProductDetail.product.product_name}
-                          className="w-20 h-20 object-cover rounded-md"
-                        />
-                        <div className="flex-1 pr-3">
-                          <h3 className="font-medium text-gray-900">{item.ProductDetail.product.product_name}</h3>
-                          <p className="text-sm text-gray-500 mt-1">
-                            {item.ProductDetail.color.color_name} - {item.ProductDetail.size.size_name}
-                          </p>
-                          <div className="flex justify-between items-center">
-                            <p className="text-sm font-medium text-gray-900 mt-2">
-                              {item.ProductDetail.product.price.toLocaleString()}₫
-                            </p>
-                            <div className="flex items-center border rounded-lg">
-                              <button
-                                onClick={() => handleQuantityChange(item.ProductDetail.product_detail_id, 'decrease')}
-                                className="w-8 h-8 flex items-center justify-center hover:bg-gray-100"
-                              >
-                                -
-                              </button>
-                              <span className="w-12 h-8 flex items-center justify-center border-x">
-                                {item.quantity}
-                              </span>
-                              <button
-                                onClick={() => handleQuantityChange(item.ProductDetail.product_detail_id, 'increase')}
-                                className="w-8 h-8 flex items-center justify-center hover:bg-gray-100"
-                              >
-                                +
-                              </button>
-                            </div>
-                          </div>
+                    <div key={item.cart_detail_id} className="p-4 flex gap-4 items-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedProducts.some(
+                          (product) => product.cart_detail_id === item.cart_detail_id
+                        )}
+                        onChange={() => handleCheckboxChange(item)}
+                        className="w-5 h-5 accent-blue-600"
+                      />
+                      <img
+                        src={`${API_URL}/img/${item.ProductDetail.productImage?.img_url}`}
+                        alt={item.ProductDetail.product.product_name}
+                        className="w-16 h-16 object-cover rounded-lg border"
+                      />
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900">{item.ProductDetail.product.product_name}</h3>
+                        <div className="text-sm text-gray-500">
+                          {item.ProductDetail.color.color_name} - {item.ProductDetail.size.size_name}
                         </div>
-                        <div className="flex items-center justify-between self-center">
+                        <div className="text-blue-600 font-bold">
+                          {item.ProductDetail.product.price.toLocaleString()}₫
+                        </div>
+                        <div className="flex items-center gap-2 mt-2">
                           <button
-                            onClick={() => handleRemove(item.ProductDetail.product_detail_id)}
-                            className="text-red-500 hover:text-red-700"
-                          >
-                            <FontAwesomeIcon icon={faTrash} />
-                          </button>
+                            onClick={() => handleQuantityChange(item.ProductDetail.product_detail_id, 'decrease')}
+                            className="w-8 h-8 flex items-center justify-center border rounded-l hover:bg-blue-100"
+                          >-</button>
+                          <span className="w-10 h-8 flex items-center justify-center border-t border-b">
+                            {item.quantity}
+                          </span>
+                          <button
+                            onClick={() => handleQuantityChange(item.ProductDetail.product_detail_id, 'increase')}
+                            className="w-8 h-8 flex items-center justify-center border rounded-r hover:bg-blue-100"
+                          >+</button>
                         </div>
                       </div>
+                      <button
+                        onClick={() => handleRemove(item.ProductDetail.product_detail_id)}
+                        className="text-red-500 hover:text-red-700 transition self-start"
+                      >
+                        <FontAwesomeIcon icon={faTrash} />
+                      </button>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
-
             {/* Order Summary */}
             <div className="lg:w-1/4">
-              <div className="bg-white rounded-lg shadow-lg p-6">
-                <h2 className="text-lg font-semibold mb-4">Chi tiết thanh toán</h2>
+              <div className="bg-white rounded-xl shadow-lg p-6 sticky top-24">
+                <h2 className="text-lg font-semibold mb-4 text-gray-800">Tóm tắt đơn hàng</h2>
                 <div className="space-y-3">
                   <div className="flex justify-between">
                     <span className="text-gray-600">Tạm tính</span>
@@ -348,22 +325,22 @@ const Cart = () => {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Voucher</span>
-                    <span>{voucher.toLocaleString()}₫</span>
+                    <span>0₫</span>
                   </div>
                   <div className="pt-3 border-t">
                     <div className="flex justify-between font-semibold">
                       <span>Tổng cộng</span>
-                      <span>{totalPrice.toLocaleString()}₫</span>
+                      <span className="text-blue-700">{totalPrice.toLocaleString()}₫</span>
                     </div>
                   </div>
                 </div>
                 <button
                   onClick={() => navigate('/checkout')}
                   disabled={selectedProducts.length === 0}
-                  className={`w-full mt-6 py-3 rounded-lg text-white font-medium
+                  className={`w-full mt-6 py-3 rounded-lg text-white font-medium shadow-md
                     ${selectedProducts.length === 0
                       ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-[#0f3460] hover:bg-[#072344]'}`}
+                      : 'bg-blue-600 hover:bg-blue-700 transition'}`}
                 >
                   Thanh toán
                 </button>

@@ -10,7 +10,7 @@ const Head = () => {
           </div>
           <div className="flex items-center gap-2">
             <i className="fa fa-envelope text-sm"></i>
-            <span className="text-sm">fashionverse3@gmail.com</span>
+            <span className="text-sm">Zwear@gmail.com</span>
           </div>
         </div>
       </div>

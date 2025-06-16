@@ -5,9 +5,9 @@ const Footer = () => {
         <div className="container mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 px-4">
           {/* Box 1 */}
           <div className="box">
-            <h1 className="text-3xl font-bold mb-4">Fashionverse</h1>
+            <h1 className="text-3xl font-bold mb-4">Zwear</h1>
             <p className="text-sm mb-4">
-              Fashionverse – Thế giới thời trang dành cho bạn. Chúng tôi cam kết mang đến những sản phẩm chất lượng, phong cách, và dịch vụ tốt nhất dành cho khách hàng.
+              Zwear – Thế giới thời trang dành cho bạn. Chúng tôi cam kết mang đến những sản phẩm chất lượng, phong cách, và dịch vụ tốt nhất dành cho khách hàng.
             </p>
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">

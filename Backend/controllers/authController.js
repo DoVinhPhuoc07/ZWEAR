@@ -35,174 +35,167 @@ const authController = {
     // Đăng ký
     async registerUser(req, res) {
         try {
-          // Validate request body using Zod
-          const validatedData = registerSchema.parse(req.body);
-    
-          // Destructure validated data
-          const { email, password, name, phone, address } = validatedData;
-    
-          // Check if the user already exists
-          const hashedPassword = await bcrypt.hash(password, 10);
-          const confirmationToken = crypto.randomBytes(32).toString("hex");
-    
-          const [user, created] = await User.findOrCreate({
-            where: { email },
-            defaults: {
-              email,
-              password: hashedPassword,
-              name,
-              phone,
-              address,
-              confirmation_token: confirmationToken,
-              is_confirmed: false,
+            console.log("Bắt đầu đăng ký...");
+            const validatedData = registerSchema.parse(req.body);
+            const { email, password, name, phone, address } = validatedData;
+
+            // Kiểm tra email đã tồn tại chưa
+            const existingUser = await User.findOne({ where: { email } });
+            if (existingUser) {
+                console.log("Email đã tồn tại");
+                return res.status(400).json({ message: 'Email đã tồn tại' });
             }
-          });
-    
-          if (!created) {
-            return res.status(400).json({ message: 'Email đã tồn tại' });
-          }
-    
-          // Set up email transporter
-          const transporter = nodemailer.createTransport({
-            service: 'Gmail',
-            auth: {
-              user: process.env.EMAIL_USER,
-              pass: process.env.EMAIL_PASS
-            }
-          });
-    
-          const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: email,
-            subject: 'Xác nhận tài khoản Fashionverse',
-            html: `<div style="font-family: Arial, sans-serif; line-height: 1.5; color: #333; background-color: #f9f9f9; padding: 20px; border: 1px solid #ddd; border-radius: 10px; max-width: 600px; margin: auto;">
-                        <h1 style="color: #0F3460; text-align: center; font-size: 24px;">Chào mừng bạn đến với FASHIONVERSE</h1>
-                        <p style="font-size: 16px; text-align: center; margin-bottom: 20px;">
-                            Nhấp vào liên kết dưới đây để xác nhận tài khoản của bạn:
-                        </p>
-                        <div style="text-align: center;">
-                            <a href="http://localhost:8000/auth/confirm-account?email=${email}&token=${confirmationToken}" 
-                            style="display: inline-block; padding: 10px 20px; color: #fff; background-color: #0F3460; text-decoration: none; border-radius: 5px; font-size: 16px;">
-                                Xác nhận tài khoản
-                            </a>
-                        </div>
-                        <p style="font-size: 14px; color: #777; text-align: center; margin-top: 20px;">
-                            Nếu bạn không đăng ký tài khoản, vui lòng bỏ qua email này.
-                        </p>
-                    </div>`
-          };
-    
-          // Send confirmation email
-          transporter.sendMail(mailOptions, (error, info) => {
-            if (error) {
-              console.error("Lỗi khi gửi email:", error);
-              return res.status(500).json({ message: 'Không thể gửi email xác nhận' });
-            } else {
-              console.log("Email đã được gửi thành công:", info.response);
-              const { password: _, ...userWithoutPassword } = user.dataValues;
-              return res.status(201).json({ message: 'Đăng ký thành công', user: userWithoutPassword });
-            }
-          });
-        } catch (error) {
-          // If validation fails or any other error occurs, send a 400 response
-          if (error instanceof z.ZodError) {
-            return res.status(400).json({
-              message: 'Dữ liệu không hợp lệ',
-              errors: error.errors,
+
+            // Hash password
+            const hashedPassword = await bcrypt.hash(password, 10);
+            const confirmationToken = crypto.randomBytes(32).toString("hex");
+
+            const user = await User.create({
+                email,
+                password: hashedPassword,
+                name,
+                phone,
+                address,
+                confirmation_token: confirmationToken,
+                is_confirmed: false,
+                voucher_id: null, // Thêm dòng này
             });
-          }
-    
-          // Catch any other errors
-          res.status(500).json({ message: `Đã xảy ra lỗi trong quá trình đăng ký: ${error.message}` });
+            console.log("Tạo user thành công, chuẩn bị gửi mail...");
+
+            // Gửi email xác nhận
+            const transporter = nodemailer.createTransport({
+                host: 'smtp.gmail.com',
+                port: 465,
+                secure: true,
+                auth: {
+                    user: process.env.EMAIL_USER,
+                    pass: process.env.EMAIL_PASS
+                }
+            });
+
+            const confirmUrl = `http://localhost:5173/confirm-account?email=${email}&token=${confirmationToken}`;
+            const mailOptions = {
+                from: process.env.EMAIL_USER,
+                to: email,
+                subject: 'Xác nhận tài khoản zwear',
+                html: `<div>
+                    <h2>Chào mừng bạn đến với zwear!</h2>
+                    <p>Vui lòng xác nhận tài khoản bằng cách nhấn vào liên kết dưới đây:</p>
+                    <a href="${confirmUrl}">Xác nhận tài khoản</a>
+                    <p>Nếu bạn không đăng ký, vui lòng bỏ qua email này.</p>
+                </div>`
+            };
+
+            console.log('Bắt đầu gửi email xác nhận...');
+            transporter.sendMail(mailOptions, (error, info) => {
+                if (error) {
+                    console.error("Lỗi khi gửi email xác nhận:", error);
+                    return res.status(500).json({ message: "Lỗi gửi email xác nhận. Vui lòng thử lại sau." });
+                } else {
+                    console.log("Email xác nhận đã được gửi thành công:", info.response);
+                    return res.status(201).json({ message: 'Đăng ký thành công, vui lòng xác nhận email.' });
+                }
+            });
+        } catch (error) {
+            console.error("Lỗi ngoài try/catch:", error);
+            if (error instanceof z.ZodError) {
+                return res.status(400).json({
+                    message: 'Dữ liệu không hợp lệ',
+                    errors: error.errors,
+                });
+            }
+            res.status(500).json({ message: `Đã xảy ra lỗi trong quá trình đăng ký: ${error.message}` });
         }
-      },
+    },
     async confirmAccount(req, res) {
         const { email, token } = req.query;
-        console.log('Email:', email);
-        console.log('Token:', token);
-        // Kiểm tra tính hợp lệ của email và token
+        console.log('Email nhận:', email);
+        console.log('Token nhận:', token);
+
         if (!email || !token) {
             return res.status(400).json({ message: 'Thông tin không hợp lệ' });
         }
 
         try {
-            // Tìm người dùng bằng email và token
-            const user = await User.findOne({ where: { email, confirmation_token: token } });
+            // Tìm user với email và token (có trim)
+            const user = await User.findOne({ where: { email, confirmation_token: token.trim() } });
 
             if (!user) {
+                console.log('Không tìm thấy user hoặc token không đúng');
+                // Debug thêm:
+                const debugUser = await User.findOne({ where: { email } });
+                if (!debugUser) {
+                    console.log('Không tìm thấy user với email:', email);
+                } else {
+                    const dbToken = (debugUser.confirmation_token || '').trim();
+                    const reqToken = (token || '').trim();
+                    console.log('User tìm được nhưng token không khớp.');
+                    console.log('Token trong DB:', dbToken);
+                    console.log('Token nhận được:', reqToken);
+                    console.log('So sánh (sau trim):', dbToken === reqToken);
+                    console.log('So sánh (decodeURIComponent):', dbToken === decodeURIComponent(reqToken));
+                    console.log('typeof token DB:', typeof dbToken, dbToken.length);
+                    console.log('typeof token nhận:', typeof reqToken, reqToken.length);
+                }
                 return res.status(400).json({ message: 'Liên kết xác nhận không hợp lệ hoặc đã hết hạn' });
             }
 
-            // Cập nhật trạng thái xác nhận
             user.is_confirmed = true;
-            user.confirmation_token = null; // Xóa token sau khi xác nhận
+            user.confirmation_token = null;
             await user.save();
 
             return res.status(200).json({ message: 'Tài khoản của bạn đã được xác nhận thành công' });
         } catch (error) {
-            return res.status(500).json({ message: `Lỗi: ${error.message}` });
+            console.error("Lỗi xác nhận tài khoản:", error);
+            res.status(500).json({ message: 'Đã xảy ra lỗi khi xác nhận tài khoản' });
         }
     },
     // Đăng nhập
     async loginUser(req, res) {
         const { email, password } = req.body;
-    
-        // Validate input using Zod
+
         try {
-          loginSchema.parse({ email, password });
+            loginSchema.parse({ email, password });
         } catch (error) {
-          if (error instanceof z.ZodError) {
-            return res.status(400).json({
-              message: 'Dữ liệu không hợp lệ',
-              errors: error.errors,
-            });
-          }
+            if (error instanceof z.ZodError) {
+                return res.status(400).json({
+                    message: 'Dữ liệu không hợp lệ',
+                    errors: error.errors,
+                });
+            }
         }
-    
-        if (!email || !password) {
-          console.log("Thiếu email hoặc mật khẩu"); // Log kiểm tra đầu vào
-          return res.status(400).json({ message: 'Email và mật khẩu không được để trống' });
-        }
-    
-        try {
-          // Find the user by email
-          const user = await User.findOne({ where: { email } });
-    
-          // Check if user exists
-          if (!user) {
+
+        // Tìm user
+        const user = await User.findOne({ where: { email } });
+        if (!user) {
             return res.status(400).json({ message: "Email không tồn tại" });
-          }
-    
-          // Check if the account is locked
-          if (user.is_locked) {
+        }
+
+        // Kiểm tra tài khoản bị khóa
+        if (user.is_locked) {
             return res.status(403).json({ message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ hỗ trợ để được mở khóa." });
-          }
-    
-          // Check if the email is confirmed
-          if (!user.is_confirmed) {
+        }
+
+        // Kiểm tra xác nhận email
+        if (!user.is_confirmed) {
             return res.status(403).json({ message: "Tài khoản của bạn chưa được xác nhận. Vui lòng kiểm tra email để xác nhận." });
-          }
-    
-          // Check if the password matches
-          const isPasswordMatch = await bcrypt.compare(password, user.password);
-          if (!isPasswordMatch) {
+        }
+
+        // So sánh password
+        const isPasswordMatch = await bcrypt.compare(password, user.password);
+        if (!isPasswordMatch) {
             return res.status(400).json({ message: "Mật khẩu không đúng" });
-          }
-    
-          // Generate JWT token
-          const token = jwt.sign(
+        }
+
+        // Tạo token
+        const token = jwt.sign(
             { id: user.user_id, email: user.email, role: user.role },
             process.env.JWT_SECRET,
             { expiresIn: '1h' }
-          );
-    
-          // Send the token to the client
-          res.status(200).json({ token });
-        } catch (error) {
-          console.error(error);
-          res.status(400).json({ message: `Lỗi đăng nhập: ${error.message}` });
-        }
-      },
+        );
+
+        res.status(200).json({ token });
+    },
       
       async checkToken(req, res, next) {
         const { token } = req.headers;
@@ -275,7 +268,9 @@ const authController = {
             });
 
             const transporter = nodemailer.createTransport({
-                service: 'Gmail',
+                host: 'smtp.gmail.com',
+                port: 465,
+                secure: true,
                 auth: {
                     user: process.env.EMAIL_USER,
                     pass: process.env.EMAIL_PASS
@@ -285,9 +280,9 @@ const authController = {
             const mailOptions = {
                 from: process.env.EMAIL_USER,
                 to: email,
-                subject: 'Yêu cầu đặt lại mật khẩu Fashionverse',
+                subject: 'Yêu cầu đặt lại mật khẩu zwear',
                 html: `<div style="font-family: Arial, sans-serif; line-height: 1.5; color: #333; background-color: #f9f9f9; padding: 20px; border: 1px solid #ddd; border-radius: 10px; max-width: 600px; margin: auto;">
-                            <h1 style="color: #0F3460; text-align: center; font-size: 24px;">Đặt lại mật khẩu Fashionverse</h1>
+                            <h1 style="color: #0F3460; text-align: center; font-size: 24px;">Đặt lại mật khẩu Zwear</h1>
                             <p style="font-size: 16px; text-align: center; margin-bottom: 20px;">
                                 Nhấp vào liên kết dưới đây để đặt lại mật khẩu của bạn:
                             </p>

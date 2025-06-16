@@ -126,7 +126,7 @@ const Navbar = () => {
               >
                 Trang chủ
               </Link>
-
+              
               <div className="relative">
                 <Link to="/products" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
                   Sản phẩm

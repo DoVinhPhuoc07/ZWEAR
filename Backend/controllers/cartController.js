@@ -2,7 +2,7 @@ const { Cart, CartDetail, ProductDetail, Product, ProductImage, Color, Size } = 
 
 const cartController = {
 
-    // Lấy giỏ hàng
+    // Lấy giỏ hàng h
     async getCart(req, res) {
         try {
             const { id } = req.user;

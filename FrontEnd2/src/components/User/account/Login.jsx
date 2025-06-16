@@ -74,7 +74,7 @@ const Login = () => {
         <div className="sm:mx-auto sm:w-full sm:max-w-md">
           <img
             className="mx-auto h-12 w-auto"
-            src="https://imgur.com/WRxNbZj.png"
+            // src="https://imgur.com/WRxNbZj.png"
             alt="Your Company"
           />
           <h2 className="mt-6 text-center text-lg sm:text-2xl font-bold tracking-tight text-gray-900">
