@@ -233,4 +233,8 @@ const Sidebar = () => {
   )
 }
 
+<<<<<<< HEAD
 export default Sidebar
+=======
+export default Sidebar
+>>>>>>> 1ed310f58a33b27b7b67d2460a69ee3b267f2b88
