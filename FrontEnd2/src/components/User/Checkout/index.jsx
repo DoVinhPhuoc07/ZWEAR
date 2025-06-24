@@ -24,8 +24,130 @@ import {
   faEnvelope,
   faHome,
   faStickyNote,
+  faTimes,
+  faExclamationTriangle,
 } from "@fortawesome/free-solid-svg-icons"
 import { toast, Toaster } from "react-hot-toast"
+
+// Confirmation Modal Component
+const ConfirmationModal = ({ isOpen, onClose, onConfirm, orderData, isSubmitting }) => {
+  if (!isOpen) return null
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat("vi-VN", {
+      style: "currency",
+      currency: "VND",
+    }).format(amount)
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-6 text-white rounded-t-2xl">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <FontAwesomeIcon icon={faExclamationTriangle} className="text-2xl" />
+              <h2 className="text-xl font-bold">Xác nhận đặt hàng</h2>
+            </div>
+            <button
+              onClick={onClose}
+              className="text-white hover:text-gray-200 transition-colors"
+              disabled={isSubmitting}
+            >
+              <FontAwesomeIcon icon={faTimes} className="text-xl" />
+            </button>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-6">
+          <div className="text-center mb-6">
+            <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <FontAwesomeIcon icon={faExclamationTriangle} className="text-yellow-600 text-2xl" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Bạn có chắc chắn muốn đặt hàng không?</h3>
+            <p className="text-gray-600">Vui lòng kiểm tra lại thông tin đơn hàng trước khi xác nhận.</p>
+          </div>
+
+          {/* Order Summary */}
+          <div className="bg-gray-50 rounded-xl p-4 mb-6">
+            <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+              <FontAwesomeIcon icon={faShoppingCart} className="text-blue-500" />
+              Thông tin đơn hàng
+            </h4>
+
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Số lượng sản phẩm:</span>
+                <span className="font-medium">{orderData?.itemCount || 0} sản phẩm</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Tổng tiền:</span>
+                <span className="font-bold text-blue-600">{formatCurrency(orderData?.total || 0)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Phương thức thanh toán:</span>
+                <span className="font-medium">
+                  {orderData?.paymentMethod === "cash" ? "Thanh toán khi nhận hàng" : "VNPAY"}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Địa chỉ giao hàng:</span>
+                <span className="font-medium text-right max-w-[200px] truncate" title={orderData?.address}>
+                  {orderData?.address}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Warning */}
+          <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-6">
+            <div className="flex items-start gap-3">
+              <FontAwesomeIcon icon={faExclamationTriangle} className="text-yellow-600 mt-1" />
+              <div className="text-sm">
+                <p className="font-medium text-yellow-800 mb-1">Lưu ý quan trọng:</p>
+                <ul className="text-yellow-700 space-y-1">
+                  <li>• Đơn hàng sẽ được xử lý ngay sau khi xác nhận</li>
+                  <li>• Vui lòng kiểm tra kỹ thông tin trước khi xác nhận</li>
+                  <li>• Bạn có thể liên hệ với chúng tôi để thay đổi đơn hàng</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-3">
+            <button
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors disabled:opacity-50"
+            >
+              Hủy bỏ
+            </button>
+            <button
+              onClick={onConfirm}
+              disabled={isSubmitting}
+              className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isSubmitting ? (
+                <>
+                  <FontAwesomeIcon icon={faSpinner} className="animate-spin mr-2" />
+                  Đang xử lý...
+                </>
+              ) : (
+                <>
+                  <FontAwesomeIcon icon={faCheckCircle} className="mr-2" />
+                  Xác nhận đặt hàng
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const Checkout = () => {
   const dispatch = useDispatch()
@@ -34,6 +156,7 @@ const Checkout = () => {
   const [voucherCode, setVoucherCode] = useState("")
   const [discount, setDiscount] = useState(0)
   const [isApplyingVoucher, setIsApplyingVoucher] = useState(false)
+  const [showConfirmModal, setShowConfirmModal] = useState(false)
   const cartItems = useSelector((state) => state.order.selectedItems)
   const totalPrice = useSelector((state) => state.order.totalPrice)
   const [cities, setCities] = useState([])
@@ -190,9 +313,11 @@ const Checkout = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const isConfirmed = window.confirm("Bạn có chắc chắn muốn đặt hàng không?")
-    if (!isConfirmed) return
+    // Show confirmation modal instead of window.confirm
+    setShowConfirmModal(true)
+  }
 
+  const handleConfirmOrder = async () => {
     setIsSubmitting(true)
 
     if (formData.paymentMethod === "VNPAY") {
@@ -246,6 +371,7 @@ const Checkout = () => {
       )
 
       dispatch(clearSelectedItems())
+      setShowConfirmModal(false)
       navigate("/successpage")
     } catch (error) {
       console.error("Error creating order:", error)
@@ -289,6 +415,7 @@ const Checkout = () => {
       setErrorMessage("Có lỗi xảy ra khi thực hiện thanh toán qua VNPAY.")
     } finally {
       setIsSubmitting(false)
+      setShowConfirmModal(false)
     }
   }
 
@@ -669,17 +796,8 @@ const Checkout = () => {
                     disabled={isSubmitting}
                     className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white py-4 rounded-xl font-bold text-lg shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isSubmitting ? (
-                      <>
-                        <FontAwesomeIcon icon={faSpinner} className="animate-spin mr-2" />
-                        Đang xử lý...
-                      </>
-                    ) : (
-                      <>
-                        <FontAwesomeIcon icon={faCheckCircle} className="mr-2" />
-                        Đặt hàng ngay
-                      </>
-                    )}
+                    <FontAwesomeIcon icon={faCheckCircle} className="mr-2" />
+                    Đặt hàng ngay
                   </button>
                   <Link
                     to="/cart"
@@ -701,6 +819,20 @@ const Checkout = () => {
           </div>
         </form>
       </div>
+
+      {/* Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={showConfirmModal}
+        onClose={() => setShowConfirmModal(false)}
+        onConfirm={handleConfirmOrder}
+        orderData={{
+          itemCount: cartItems.length,
+          total: total,
+          paymentMethod: formData.paymentMethod,
+          address: formData.address,
+        }}
+        isSubmitting={isSubmitting}
+      />
 
       <Toaster
         position="top-right"
