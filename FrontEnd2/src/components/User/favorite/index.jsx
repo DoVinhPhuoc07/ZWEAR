@@ -17,6 +17,7 @@ import {
   faShoppingCart,
   faStar,
   faSpinner,
+  faExclamationTriangle,
 } from "@fortawesome/free-solid-svg-icons"
 
 // Enhanced Loading Component
@@ -190,6 +191,7 @@ const FavoritesPage = () => {
   const [favorites, setFavorites] = useState([])
   const [loading, setLoading] = useState(true)
   const [removingItems, setRemovingItems] = useState(new Set())
+  const [showClearAllModal, setShowClearAllModal] = useState(false)
 
   useEffect(() => {
     const fetchFavorites = async () => {
@@ -267,7 +269,7 @@ const FavoritesPage = () => {
         timeout: 5000,
       })
 
-      toast.success("Đã xóa sản phẩm khỏi danh sách yêu thích", { autoClose: 2000 })
+      // toast.success("Đã xóa sản phẩm khỏi danh sách yêu thích", { autoClose: 2000 })
       setFavorites(favorites.filter((item) => item.product.product_id !== productId))
     } catch (error) {
       console.error("Error removing favorite:", error)
@@ -283,31 +285,34 @@ const FavoritesPage = () => {
   }
 
   const handleClearAll = async () => {
-    if (window.confirm(`Bạn có chắc muốn xóa tất cả ${favorites.length} sản phẩm yêu thích?`)) {
-      const token = document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("token="))
-        ?.split("=")[1]
+    setShowClearAllModal(true)
+  }
 
-      if (!token) return
+  const confirmClearAll = async () => {
+    const token = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("token="))
+      ?.split("=")[1]
 
-      try {
-        const payload = JSON.parse(atob(token.split(".")[1]))
-        const userId = payload.id
+    if (!token) return
 
-        await Promise.all(
-          favorites.map((favorite) =>
-            axios.delete(`${API_URL}/favorite/${favorite.product.product_id}`, {
-              data: { user_id: userId, product_id: favorite.product.product_id },
-            }),
-          ),
-        )
+    try {
+      const payload = JSON.parse(atob(token.split(".")[1]))
+      const userId = payload.id
 
-        setFavorites([])
-        toast.success("Đã xóa tất cả sản phẩm yêu thích", { autoClose: 2000 })
-      } catch (error) {
-        toast.error("Có lỗi khi xóa danh sách yêu thích", { autoClose: 3000 })
-      }
+      await Promise.all(
+        favorites.map((favorite) =>
+          axios.delete(`${API_URL}/favorite/${favorite.product.product_id}`, {
+            data: { user_id: userId, product_id: favorite.product.product_id },
+          }),
+        ),
+      )
+
+      setFavorites([])
+      setShowClearAllModal(false)
+      toast.success("Đã xóa tất cả sản phẩm yêu thích", { autoClose: 2000 })
+    } catch (error) {
+      toast.error("Có lỗi khi xóa danh sách yêu thích", { autoClose: 3000 })
     }
   }
 
@@ -411,6 +416,91 @@ const FavoritesPage = () => {
                 <FontAwesomeIcon icon={faArrowLeft} />
                 <span>Về trang chủ</span>
               </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Clear All Confirmation Modal
+  const ClearAllModal = () => {
+    if (!showClearAllModal) return null
+
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-in zoom-in-95 duration-300">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-red-600 to-pink-600 p-6 text-white rounded-t-2xl">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <FontAwesomeIcon icon={faTrash} className="text-xl" />
+                <h2 className="text-xl font-bold">Xóa tất cả yêu thích</h2>
+              </div>
+              <button
+                onClick={() => setShowClearAllModal(false)}
+                className="text-white hover:text-gray-200 transition-colors"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="p-6">
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <FontAwesomeIcon icon={faHeartBroken} className="text-3xl text-red-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Bạn có chắc chắn muốn xóa tất cả?</h3>
+              <p className="text-gray-600">
+                Bạn sắp xóa <span className="font-semibold text-red-600">{favorites.length} sản phẩm</span> khỏi danh
+                sách yêu thích. Hành động này không thể hoàn tác.
+              </p>
+            </div>
+
+            {/* Stats */}
+            <div className="bg-gray-50 rounded-xl p-4 mb-6">
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="text-center">
+                  <p className="text-gray-500">Số sản phẩm</p>
+                  <p className="font-semibold text-lg">{favorites.length}</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-gray-500">Tổng giá trị</p>
+                  <p className="font-semibold text-lg">{totalValue.toLocaleString("vi-VN")}đ</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Warning */}
+            <div className="border-l-4 border-red-400 bg-red-50 p-4 mb-6">
+              <div className="flex">
+                <FontAwesomeIcon icon={faExclamationTriangle} className="text-red-400 mt-0.5" />
+                <div className="ml-3">
+                  <p className="text-sm text-red-700">
+                    Sau khi xóa, bạn sẽ phải thêm lại từng sản phẩm vào danh sách yêu thích.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowClearAllModal(false)}
+                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                onClick={confirmClearAll}
+                className="flex-1 px-6 py-3 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white rounded-xl font-medium transition-all duration-300 transform hover:scale-105"
+              >
+                Xóa tất cả
+              </button>
             </div>
           </div>
         </div>
@@ -585,6 +675,9 @@ const FavoritesPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Clear All Modal */}
+      <ClearAllModal />
 
       {/* Custom Styles */}
       <style jsx>{`

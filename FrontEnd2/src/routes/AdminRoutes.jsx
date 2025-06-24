@@ -15,6 +15,7 @@ import OrdersList from '../components/Admin/orders/OrdersList';
 import OrdersEdit from '../components/Admin/orders/OrdersEdit';
 import UsersList from '../components/Admin/users/UsersList';
 import LoginAdmin from '../components/Admin/account/LoginAdmin';
+import Favorites from '../components/Admin/favorites/favorites';
 import '../components/Admin/assets/styles/admin.css';
 import '../components/Admin/assets/styles/index.css';
 import OrderDetailList from "../components/Admin/orders/OrdersDetailList";
@@ -46,6 +47,7 @@ const AdminRoutes = () => {
                     <Route path="/orders_detail/:id" element={<OrderDetailList />} />
                     <Route path="/orderslist/edit/:id" element={<OrdersEdit />} />
                     <Route path="/userslist" element={<UsersList />} />
+                    {/* <Route path="/favorites" element={<Favorites />} /> */}
                     <Route path="/CommentManagement" element={<CommentManagement />} />
                 
                 </Routes>

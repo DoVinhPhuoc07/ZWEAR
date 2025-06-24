@@ -4,8 +4,11 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 
 const images = [
-  "/images/banner_home.jpg",
+  // "/images/banner_home.jpg",
   "/images/banner_home2.jpg",
+  "/images/banner_home2.jpg",
+  "/images/banner_home2.jpg",
+  
 ];
 
 const Banner = () => {

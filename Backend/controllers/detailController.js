@@ -83,6 +83,48 @@ const detailController = {
             res.status(500).json({ message: `Lỗi khi lấy thông tin tồn kho: ${error.message}` });
         }
     },
+
+    // Thêm mới chi tiết sản phẩm
+    async addProductDetail(req, res) {
+        try {
+            const {
+                product_id,
+                size_id,
+                color_id,
+                quantity,
+                description,
+                isFeatured,
+                isHot
+            } = req.body;
+
+            // 1. Tạo mới product_detail
+            const newDetail = await ProductDetail.create({
+                product_id,
+                size_id,
+                color_id,
+                quantity,
+                description,
+                isFeatured: !!isFeatured,
+                isHot: !!isHot
+            });
+
+            // 2. Nếu có ảnh, thêm vào product_image
+            if (req.file) {
+                await ProductImage.create({
+                    product_detail_id: newDetail.product_detail_id,
+                    is_primary: '1',
+                    img_url: req.file.filename
+                });
+            }
+
+            res.status(201).json({
+                message: "Thêm chi tiết sản phẩm thành công!",
+                data: newDetail
+            });
+        } catch (error) {
+            res.status(500).json({ message: `Lỗi khi thêm chi tiết sản phẩm: ${error.message}` });
+        }
+    }
 };
 
 module.exports = detailController;

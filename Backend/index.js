@@ -17,7 +17,7 @@ app.use(cors({
 
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'jade');
-
+app.use('/img', express.static(path.join(__dirname, 'public/img')));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

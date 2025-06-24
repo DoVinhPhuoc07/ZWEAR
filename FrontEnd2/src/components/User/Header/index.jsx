@@ -4,11 +4,11 @@ import Navbar from "./Navbar"
 
 const Header = () => {
   return (
-    <>
+    <header className="relative">
       <Head />
-      <Search/>
+      <Search />
       <Navbar />
-    </>
+    </header>
   )
 }
 
