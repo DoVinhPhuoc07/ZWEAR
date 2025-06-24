@@ -262,14 +262,14 @@ const OrderSummary = ({ selectedProducts, totalPrice, onCheckout }) => {
               <span className="text-gray-600">Tạm tính</span>
               <span className="font-medium">{totalPrice.toLocaleString("vi-VN")}đ</span>
             </div>
-            <div className="flex justify-between items-center">
+            {/* <div className="flex justify-between items-center">
               <span className="text-gray-600">Phí vận chuyển</span>
               <span className="text-green-600 font-medium">Miễn phí</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-gray-600">Voucher giảm giá</span>
               <span className="text-gray-400">0đ</span>
-            </div>
+            </div> */}
           </div>
 
           {/* Total */}
