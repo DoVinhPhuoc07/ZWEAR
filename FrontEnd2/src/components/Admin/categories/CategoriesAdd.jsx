@@ -264,4 +264,5 @@ function NewCategories() {
   )
 }
 
+
 export default NewCategories
