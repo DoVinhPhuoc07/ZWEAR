@@ -16,5 +16,5 @@ productRoutes.get('/:id', productController.getProductById);
 productRoutes.get('/count', productController.countTotalProducts);
 productRoutes.get('/products/count', productController.countTotalProducts);
 productRoutes.get('/discounted-products', productController.getDiscountedProducts); 
-
+productRoutes.get('/product/slug/:slug', productController.getProductBySlug);
 module.exports = productRoutes;

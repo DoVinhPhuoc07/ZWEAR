@@ -61,17 +61,17 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
           data: { user_id, product_id },
         })
         setIsFavorite(false)
-        // toast.success("Đã xoá sản phẩm khỏi danh sách yêu thích", { autoClose: 500 })
+        toast.success("Đã xoá sản phẩm khỏi danh sách yêu thích", { autoClose: 500 })
         if (typeof onRemoveFavorite === "function") {
           onRemoveFavorite()
         }
       } else {
         await axios.post(`${API_URL}/favorite`, { user_id, product_id })
         setIsFavorite(true)
-        // toast.success("Đã thêm sản phẩm vào danh sách yêu thích", { autoClose: 500 })
+        toast.success("Đã thêm sản phẩm vào danh sách yêu thích", { autoClose: 500 })
       }
     } catch (error) {
-      // toast.error("Có lỗi khi thực hiện hành động yêu thích.", { autoClose: 500 })
+      toast.error("Có lỗi khi thực hiện hành động yêu thích.", { autoClose: 500 })
       console.error("Error toggling favorite:", error.response?.data || error)
     }
   }
@@ -79,7 +79,7 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
   const handleProductAction = async (action) => {
     const token = document.cookie.split(";").find((cookie) => cookie.trim().startsWith("token="))
     if (!token) {
-      // toast.error("Bạn cần phải đăng nhập trước khi thực hiện hành động.", { autoClose: 500 })
+      toast.error("Bạn cần phải đăng nhập trước khi thực hiện hành động.", { autoClose: 500 })
       navigate("/login")
       return
     }

@@ -246,6 +246,18 @@ const productController = {
             res.status(500).json({ message: 'Có lỗi xảy ra khi hiển thị sản phẩm' });
         }
     },
+    async getProductBySlug(req, res) {
+        try {
+            const { slug } = req.params;
+            const product = await Product.findOne({ where: { slug } });
+            if (!product) {
+            return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
+            }
+            res.json(product);
+        } catch (error) {
+            res.status(500).json({ message: 'Lỗi server' });
+        }
+    },
     // Cập nhật sản phẩm
     async updateProduct(req, res) {
         const { id } = req.params;
@@ -349,6 +361,7 @@ const productController = {
             res.status(500).json({ message: `Lỗi khi lấy danh sách sản phẩm giảm giá: ${error.message}` });
         }
     },
+    
 
 }
 

@@ -374,7 +374,7 @@ const ProductDetails = () => {
               <div className="flex justify-between items-start">
                 <h1 className="text-3xl font-bold text-gray-900 leading-tight">{product.product_name}</h1>
                 <div className="flex gap-2">
-                  {/* <button className="p-3 bg-gray-100 hover:bg-red-100 rounded-full transition-colors group">
+                  <button className="p-3 bg-gray-100 hover:bg-red-100 rounded-full transition-colors group">
                     <FontAwesomeIcon
                       icon={faHeart}
                       className="text-gray-600 group-hover:text-red-500 transition-colors"
@@ -385,12 +385,12 @@ const ProductDetails = () => {
                       icon={faShare}
                       className="text-gray-600 group-hover:text-blue-500 transition-colors"
                     />
-                  </button> */}
+                  </button>
                 </div>
               </div>
 
               {/* Rating */}
-              {/* <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4">
                 <div className="flex items-center gap-1">
                   {[...Array(5)].map((_, i) => (
                     <FontAwesomeIcon
@@ -403,7 +403,7 @@ const ProductDetails = () => {
                 <span className="text-gray-600">(4.0)</span>
                 <span className="text-gray-400">|</span>
                 <span className="text-gray-600">{reviews.length} đánh giá</span>
-              </div> */}
+              </div>
 
               {/* Price */}
               <div className="bg-gradient-to-r from-red-50 to-pink-50 p-6 rounded-2xl">
@@ -483,7 +483,7 @@ const ProductDetails = () => {
                       <FontAwesomeIcon icon={faPlus} className="text-gray-600" />
                     </button>
                   </div>
-                  {/* <span className="text-gray-600">Còn lại: 99 sản phẩm</span> */}
+                  <span className="text-gray-600">Còn lại: 99 sản phẩm</span>
                 </div>
               </div>
 
