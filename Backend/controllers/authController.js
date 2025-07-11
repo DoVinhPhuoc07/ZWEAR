@@ -1,5 +1,3 @@
-// form validation đk,đn, quên mk
-// cài zod npm install zod
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { User } = require('../models');
@@ -13,12 +11,19 @@ const registerSchema = z.object({
     name: z.string().min(1, "Tên không được để trống"),
     phone: z.string().min(1, "Số điện thoại không được để trống"),
     address: z.string().min(1, "Địa chỉ không được để trống")
-  });
-  const confirmAccountSchema = z.object({
+});
+
+const loginSchema = z.object({
     email: z.string().email("Email không hợp lệ"),
-    token: z.string().min(1, "Token không hợp lệ") // Ensure token is provided
-  });
-  const checkTokenSchema = z.object({
+    password: z.string().min(1, "Mật khẩu không được để trống")
+});
+
+const confirmAccountSchema = z.object({
+    email: z.string().email("Email không hợp lệ"),
+    token: z.string().min(1, "Token không hợp lệ")
+});
+
+const checkTokenSchema = z.object({
     token: z.string().min(1, "Token không hợp lệ.")
 });
 
@@ -31,6 +36,7 @@ const resetPasswordSchema = z.object({
     token: z.string().min(1, "Token không hợp lệ."),
     password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự.")
 });
+
 const authController = {
     // Đăng ký
     async registerUser(req, res) {
@@ -60,6 +66,7 @@ const authController = {
                 is_confirmed: false,
                 voucher_id: null, // Thêm dòng này
             });
+
             console.log("Tạo user thành công, chuẩn bị gửi mail...");
 
             // Gửi email xác nhận
@@ -78,12 +85,82 @@ const authController = {
                 from: process.env.EMAIL_USER,
                 to: email,
                 subject: 'Xác nhận tài khoản zwear',
-                html: `<div>
-                    <h2>Chào mừng bạn đến với zwear!</h2>
-                    <p>Vui lòng xác nhận tài khoản bằng cách nhấn vào liên kết dưới đây:</p>
-                    <a href="${confirmUrl}">Xác nhận tài khoản</a>
-                    <p>Nếu bạn không đăng ký, vui lòng bỏ qua email này.</p>
-                </div>`
+                html: `
+                    <!DOCTYPE html>
+                    <html lang="vi">
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>Xác nhận tài khoản Zwear</title>
+                    </head>
+                    <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc;">
+                        <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+                            <!-- Header -->
+                            <div style="background: linear-gradient(135deg, #0F3460 0%, #16537e 100%); padding: 40px 30px; text-align: center;">
+                                <div style="background-color: rgba(255,255,255,0.1); display: inline-block; padding: 15px; border-radius: 50%; margin-bottom: 20px;">
+                                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M2 17L12 22L22 17" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M2 12L12 17L22 12" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </div>
+                                <h1 style="color: white; margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">ZWEAR</h1>
+                                <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0; font-size: 16px;">Xác nhận tài khoản</p>
+                            </div>
+                            
+                            <!-- Content -->
+                            <div style="padding: 50px 40px;">
+                                <div style="text-align: center; margin-bottom: 40px;">
+                                    <h2 style="color: #2d3748; font-size: 24px; font-weight: 600; margin: 0 0 15px 0; line-height: 1.3;">
+                                        Chào mừng ${name} đến với ZWEAR!
+                                    </h2>
+                                    <p style="color: #718096; font-size: 16px; line-height: 1.6; margin: 0;">
+                                        Cảm ơn bạn đã đăng ký tài khoản. Để hoàn tất quá trình đăng ký, vui lòng xác nhận địa chỉ email của bạn bằng cách nhấp vào nút bên dưới.
+                                    </p>
+                                </div>
+                                
+                                <!-- Button -->
+                                <div style="text-align: center; margin: 40px 0;">
+                                    <a href="${confirmUrl}" 
+                                       style="display: inline-block; background: linear-gradient(135deg, #0F3460 0%, #16537e 100%); 
+                                              color: white; text-decoration: none; padding: 16px 32px; border-radius: 8px; 
+                                              font-weight: 600; font-size: 16px; box-shadow: 0 4px 15px rgba(15, 52, 96, 0.4);
+                                              transition: all 0.3s ease;">
+                                        Xác nhận tài khoản
+                                    </a>
+                                </div>
+                                
+                                <!-- Alternative link -->
+                                <div style="background-color: #f7fafc; padding: 20px; border-radius: 8px; margin: 30px 0;">
+                                    <p style="color: #4a5568; font-size: 14px; margin: 0 0 10px 0; font-weight: 600;">
+                                        Nếu nút không hoạt động, hãy sao chép và dán liên kết sau vào trình duyệt:
+                                    </p>
+                                    <p style="color: #0F3460; font-size: 14px; word-break: break-all; margin: 0;">
+                                        ${confirmUrl}
+                                    </p>
+                                </div>
+                                
+                                <!-- Footer text -->
+                                <div style="text-align: center; margin-top: 40px; padding-top: 30px; border-top: 1px solid #e2e8f0;">
+                                    <p style="color: #a0aec0; font-size: 14px; line-height: 1.5; margin: 0;">
+                                        Nếu bạn không tạo tài khoản này, vui lòng bỏ qua email này. Liên kết xác nhận sẽ hết hạn sau 24 giờ.
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <!-- Footer -->
+                            <div style="background-color: #2d3748; padding: 30px; text-align: center;">
+                                <p style="color: #a0aec0; font-size: 14px; margin: 0 0 10px 0;">
+                                    © 2024 ZWEAR. Tất cả quyền được bảo lưu.
+                                </p>
+                                <p style="color: #718096; font-size: 12px; margin: 0;">
+                                    Email này được gửi tự động, vui lòng không trả lời.
+                                </p>
+                            </div>
+                        </div>
+                    </body>
+                    </html>
+                `
             };
 
             console.log('Bắt đầu gửi email xác nhận...');
@@ -107,6 +184,7 @@ const authController = {
             res.status(500).json({ message: `Đã xảy ra lỗi trong quá trình đăng ký: ${error.message}` });
         }
     },
+
     async confirmAccount(req, res) {
         const { email, token } = req.query;
         console.log('Email nhận:', email);
@@ -150,6 +228,7 @@ const authController = {
             res.status(500).json({ message: 'Đã xảy ra lỗi khi xác nhận tài khoản' });
         }
     },
+
     // Đăng nhập
     async loginUser(req, res) {
         const { email, password } = req.body;
@@ -196,8 +275,8 @@ const authController = {
 
         res.status(200).json({ token });
     },
-      
-      async checkToken(req, res, next) {
+
+    async checkToken(req, res, next) {
         const { token } = req.headers;
 
         // Validate token using Zod
@@ -254,7 +333,6 @@ const authController = {
 
         try {
             const user = await User.findOne({ where: { email } });
-
             if (!user) {
                 return res.status(404).json({ message: 'Email không tồn tại trong hệ thống' });
             }
@@ -281,21 +359,90 @@ const authController = {
                 from: process.env.EMAIL_USER,
                 to: email,
                 subject: 'Yêu cầu đặt lại mật khẩu zwear',
-                html: `<div style="font-family: Arial, sans-serif; line-height: 1.5; color: #333; background-color: #f9f9f9; padding: 20px; border: 1px solid #ddd; border-radius: 10px; max-width: 600px; margin: auto;">
-                            <h1 style="color: #0F3460; text-align: center; font-size: 24px;">Đặt lại mật khẩu Zwear</h1>
-                            <p style="font-size: 16px; text-align: center; margin-bottom: 20px;">
-                                Nhấp vào liên kết dưới đây để đặt lại mật khẩu của bạn:
-                            </p>
-                            <div style="text-align: center;">
-                                <a href="http://localhost:5173/reset-password?email=${email}&token=${resetToken}" 
-                                style="display: inline-block; padding: 10px 20px; color: #fff; background-color: #0F3460; text-decoration: none; border-radius: 5px; font-size: 16px;">
-                                    Đặt lại mật khẩu
-                                </a>
+                html: `
+                    <!DOCTYPE html>
+                    <html lang="vi">
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>Đặt lại mật khẩu Zwear</title>
+                    </head>
+                    <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc;">
+                        <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+                            <!-- Header -->
+                            <div style="background: linear-gradient(135deg, #0F3460 0%, #16537e 100%); padding: 40px 30px; text-align: center;">
+                                <div style="background-color: rgba(255,255,255,0.1); display: inline-block; padding: 15px; border-radius: 50%; margin-bottom: 20px;">
+                                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </div>
+                                <h1 style="color: white; margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">ZWEAR</h1>
+                                <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0; font-size: 16px;">Đặt lại mật khẩu</p>
                             </div>
-                            <p style="font-size: 14px; color: #777; text-align: center; margin-top: 20px;">
-                                Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.
-                            </p>
-                        </div>`
+                            
+                            <!-- Content -->
+                            <div style="padding: 50px 40px;">
+                                <div style="text-align: center; margin-bottom: 40px;">
+                                    <h2 style="color: #2d3748; font-size: 24px; font-weight: 600; margin: 0 0 15px 0; line-height: 1.3;">
+                                        Yêu cầu đặt lại mật khẩu
+                                    </h2>
+                                    <p style="color: #718096; font-size: 16px; line-height: 1.6; margin: 0;">
+                                        Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Nhấp vào nút bên dưới để tạo mật khẩu mới.
+                                    </p>
+                                </div>
+                                
+                                <!-- Button -->
+                                <div style="text-align: center; margin: 40px 0;">
+                                    <a href="http://localhost:5173/reset-password?email=${email}&token=${resetToken}" 
+                                       style="display: inline-block; background: linear-gradient(135deg, #0F3460 0%, #16537e 100%); 
+                                              color: white; text-decoration: none; padding: 16px 32px; border-radius: 8px; 
+                                              font-weight: 600; font-size: 16px; box-shadow: 0 4px 15px rgba(15, 52, 96, 0.4);
+                                              transition: all 0.3s ease;">
+                                        Đặt lại mật khẩu
+                                    </a>
+                                </div>
+                                
+                                <!-- Alternative link -->
+                                <div style="background-color: #f7fafc; padding: 20px; border-radius: 8px; margin: 30px 0;">
+                                    <p style="color: #4a5568; font-size: 14px; margin: 0 0 10px 0; font-weight: 600;">
+                                        Nếu nút không hoạt động, hãy sao chép và dán liên kết sau vào trình duyệt:
+                                    </p>
+                                    <p style="color: #0F3460; font-size: 14px; word-break: break-all; margin: 0;">
+                                        http://localhost:5173/reset-password?email=${email}&token=${resetToken}
+                                    </p>
+                                </div>
+                                
+                                <!-- Security notice -->
+                                <div style="background-color: #fff5f5; border-left: 4px solid #f56565; padding: 15px; margin: 30px 0;">
+                                    <p style="color: #c53030; font-size: 14px; margin: 0; font-weight: 600;">
+                                        ⚠️ Lưu ý bảo mật
+                                    </p>
+                                    <p style="color: #742a2a; font-size: 14px; margin: 5px 0 0 0; line-height: 1.4;">
+                                        Liên kết này sẽ hết hạn sau 1 giờ vì lý do bảo mật. Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.
+                                    </p>
+                                </div>
+                                
+                                <!-- Footer text -->
+                                <div style="text-align: center; margin-top: 40px; padding-top: 30px; border-top: 1px solid #e2e8f0;">
+                                    <p style="color: #a0aec0; font-size: 14px; line-height: 1.5; margin: 0;">
+                                        Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <!-- Footer -->
+                            <div style="background-color: #2d3748; padding: 30px; text-align: center;">
+                                <p style="color: #a0aec0; font-size: 14px; margin: 0 0 10px 0;">
+                                    © 2024 ZWEAR. Tất cả quyền được bảo lưu.
+                                </p>
+                                <p style="color: #718096; font-size: 12px; margin: 0;">
+                                    Email này được gửi tự động, vui lòng không trả lời.
+                                </p>
+                            </div>
+                        </div>
+                    </body>
+                    </html>
+                `
             };
 
             console.log('Bắt đầu gửi email...');
@@ -330,7 +477,6 @@ const authController = {
 
         try {
             const user = await User.findOne({ where: { email, reset_token: token } });
-
             if (!user) {
                 return res.status(400).json({ message: 'Yêu cầu đã hết hạn, vui lòng thử lại' });
             }
@@ -350,8 +496,6 @@ const authController = {
             res.status(500).json({ message: `Lỗi: ${error.message}` });
         }
     }
-
 }
 
 module.exports = authController;
-

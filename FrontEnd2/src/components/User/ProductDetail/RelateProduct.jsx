@@ -9,8 +9,10 @@ import axios from "axios"
 import { API_URL } from "../../../../configs/varibles"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faArrowRight, faStar } from "@fortawesome/free-solid-svg-icons"
+// import { useProductDetails } from "../../context/ProductDetailsContext";
 
-const RelateProduct = () => {
+// Nhận categoryId và currentProductId làm prop
+const RelateProduct = ({ categoryId, currentProductId }) => {
   const [shopItems, setShopItems] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -51,19 +53,25 @@ const RelateProduct = () => {
   }
 
   useEffect(() => {
-    const fetchNewProducts = async () => {
+    const fetchRelatedProducts = async () => {
+      if (!categoryId) {
+        setLoading(false)
+        return
+      }
       try {
-        const response = await axios.get(`${API_URL}/product/new`)
-        setShopItems(response.data)
+        const response = await axios.get(`${API_URL}/product/category/${categoryId}`)
+        // ✅ SỬA: Lọc bỏ sản phẩm hiện tại dựa trên currentProductId
+        const filteredItems = response.data.filter((item) => item.product_id !== Number(currentProductId))
+        setShopItems(filteredItems)
       } catch (error) {
-        console.error("Error fetching new products:", error)
+        console.error("Error fetching related products by category:", error)
+        setShopItems([])
       } finally {
         setLoading(false)
       }
     }
-
-    fetchNewProducts()
-  }, [])
+    fetchRelatedProducts()
+  }, [categoryId, currentProductId]) // ✅ SỬA: Thêm currentProductId vào dependency array
 
   return (
     <section className="bg-white rounded-3xl shadow-xl p-8">

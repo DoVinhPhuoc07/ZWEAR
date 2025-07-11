@@ -334,7 +334,7 @@ const Cart = () => {
         const response = await axios.get(`${API_URL}/cart`, { withCredentials: true })
         setCart(response.data.cart || { cartDetail: [] })
       } catch (error) {
-        toast.error(error.response?.data?.message || "Không thể tải giỏ hàng!")
+        // toast.error(error.response?.data?.message || "Không thể tải giỏ hàng!")
       } finally {
         setLoading(false)
       }
@@ -408,9 +408,9 @@ const Cart = () => {
             : product,
         ),
       )
-      toast.success("Đã cập nhật số lượng!")
+      // toast.success("Đã cập nhật số lượng!")
     } catch (error) {
-      toast.error("Lỗi cập nhật số lượng!")
+      // toast.error("Lỗi cập nhật số lượng!")
     }
   }
 
@@ -425,9 +425,9 @@ const Cart = () => {
         cartDetail: prevCart.cartDetail.filter((item) => item.ProductDetail.product_detail_id !== product_detail_id),
       }))
       setSelectedProducts((prev) => prev.filter((product) => product.product_detail_id !== product_detail_id))
-      toast.success("Đã xóa sản phẩm khỏi giỏ hàng!")
+      // toast.success("Đã xóa sản phẩm khỏi giỏ hàng!")
     } catch (error) {
-      toast.error("Lỗi khi xóa sản phẩm!")
+      // toast.error("Lỗi khi xóa sản phẩm!")
     }
   }
 

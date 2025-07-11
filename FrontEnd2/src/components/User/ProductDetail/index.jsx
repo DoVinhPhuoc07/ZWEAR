@@ -10,8 +10,6 @@ import { setSelectedItems } from "../../../../redux/slices/orderslice"
 import { toast, Toaster } from "react-hot-toast"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
-  faHeart,
-  faShare,
   faShoppingCart,
   faBolt,
   faStar,
@@ -22,9 +20,10 @@ import {
   faShield,
   faRotateLeft,
   faHeadset,
-  faSearchPlus, // Thay faZoomIn bằng faSearchPlus
+  faSearchPlus,
+  faExclamationTriangle,
 } from "@fortawesome/free-solid-svg-icons"
-import RelateProduct from "./RelateProduct"
+import RelateProduct from "./RelateProduct" // Đảm bảo đường dẫn đúng
 
 const ProductDetails = () => {
   const { id } = useParams()
@@ -33,6 +32,8 @@ const ProductDetails = () => {
   const [product, setProduct] = useState({})
   const [selectedDetailId, setSelectedDetailId] = useState("")
   const [quantity, setQuantity] = useState(1)
+  const [maxQuantity, setMaxQuantity] = useState(0)
+  const [stockStatus, setStockStatus] = useState({ inStock: true, quantity: 0 })
   const [reviews, setReviews] = useState([])
   const [comment, setComment] = useState("")
   const [renderComment, setRenderComment] = useState(true)
@@ -43,21 +44,43 @@ const ProductDetails = () => {
   const [isFavorite, setIsFavorite] = useState(false)
   const dispatch = useDispatch()
 
+  const updateStockFromSelectedDetail = (productDetailId, productData) => {
+    const selectedDetail = productData.detail?.find((detail) => detail.product_detail_id === productDetailId)
+
+    if (selectedDetail) {
+      const availableQuantity = selectedDetail.quantity || 0
+      console.log("Selected detail stock:", availableQuantity)
+
+      setStockStatus({
+        inStock: availableQuantity > 0,
+        quantity: availableQuantity,
+      })
+      setMaxQuantity(availableQuantity)
+
+      if (availableQuantity > 0) {
+        setQuantity(1)
+      } else {
+        setQuantity(0)
+      }
+    }
+  }
+
   const fetchOrderHistory = async () => {
     try {
       const token = document.cookie
         .split("; ")
         .find((row) => row.startsWith("token="))
         ?.split("=")[1]
-
       if (!token) return
 
       const payload = JSON.parse(atob(token.split(".")[1]))
       const userId = payload.id
+
       const response = await axios.get(`${API_URL}/orders/${userId}`, { withCredentials: true })
       const filteredData = response.data.order
         .filter((order) => order.order_status === "Đã giao")
         .flatMap((order) => order.orderDetail.map((detail) => detail.productDetail.product_id))
+
       setPurchasedProductsId(filteredData)
     } catch (error) {
       console.error("Error fetching orders:", error)
@@ -74,8 +97,14 @@ const ProductDetails = () => {
     fetch(`${API_URL}/product/${id}`)
       .then((response) => response.json())
       .then((data) => {
+        console.log("Product data:", data)
         setProduct(data)
-        setSelectedDetailId(data.detail[0].product_detail_id)
+
+        if (data.detail && data.detail.length > 0) {
+          const firstDetail = data.detail[0]
+          setSelectedDetailId(firstDetail.product_detail_id)
+          updateStockFromSelectedDetail(firstDetail.product_detail_id, data)
+        }
       })
       .catch((error) => {
         console.error("Error fetching product:", error)
@@ -88,14 +117,12 @@ const ProductDetails = () => {
       .split("; ")
       .find((row) => row.startsWith("token="))
       ?.split("=")[1]
-
     if (token) {
       const payload = JSON.parse(atob(token.split(".")[1]))
       setUserId(payload.id)
     }
 
     if (!renderComment) return
-
     fetch(`${API_URL}/review/${id}`)
       .then((response) => response.json())
       .then((data) => {
@@ -108,18 +135,48 @@ const ProductDetails = () => {
     setRenderComment(false)
   }, [id, renderComment])
 
+  useEffect(() => {
+    if (product.detail && selectedDetailId) {
+      updateStockFromSelectedDetail(selectedDetailId, product)
+    }
+  }, [product, selectedDetailId])
+
   const handleDetailSelect = (detailId) => {
     setSelectedDetailId(detailId)
+    setQuantity(1)
+    updateStockFromSelectedDetail(detailId, product)
   }
 
-  const incrementQuantity = () => setQuantity(quantity + 1)
+  const incrementQuantity = () => {
+    if (quantity < maxQuantity) {
+      setQuantity(quantity + 1)
+    } else {
+      toast.error(`Chỉ còn ${maxQuantity} sản phẩm trong kho`)
+    }
+  }
+
   const decrementQuantity = () => {
     if (quantity > 1) setQuantity(quantity - 1)
   }
 
+  const validateQuantity = () => {
+    if (stockStatus.quantity === 0) {
+      toast.error("Sản phẩm hiện đã hết hàng")
+      return false
+    }
+    if (quantity > stockStatus.quantity) {
+      toast.error(`Chỉ còn ${stockStatus.quantity} sản phẩm trong kho`)
+      return false
+    }
+    if (quantity <= 0) {
+      toast.error("Số lượng phải lớn hơn 0")
+      return false
+    }
+    return true
+  }
+
   const addToCart = async () => {
     const token = document.cookie.split(";").find((cookie) => cookie.trim().startsWith("token="))
-
     if (!token) {
       toast.error("Bạn cần phải đăng nhập trước khi thêm sản phẩm vào giỏ hàng.")
       navigate("/login")
@@ -127,9 +184,12 @@ const ProductDetails = () => {
     }
 
     const selectedDetail = product.detail.find((detail) => detail.product_detail_id == selectedDetailId)
-
     if (!selectedDetail) {
       toast.error("Vui lòng chọn một chi tiết sản phẩm trước khi thêm vào giỏ hàng.")
+      return
+    }
+
+    if (!validateQuantity()) {
       return
     }
 
@@ -145,20 +205,22 @@ const ProductDetails = () => {
       }
 
       const response = await axios.post(`${API_URL}/cart/add`, { newItem }, { withCredentials: true })
-
       if (response.status === 200) {
         dispatch(addCartDetail(newItem))
         toast.success(`${product.product_name} đã được thêm vào giỏ hàng.`)
       }
     } catch (error) {
       console.error("Error adding to cart:", error)
-      toast.error("Đã xảy ra lỗi khi thêm sản phẩm vào giỏ hàng.")
+      if (error.response?.data?.message) {
+        toast.error(error.response.data.message)
+      } else {
+        toast.error("Đã xảy ra lỗi khi thêm sản phẩm vào giỏ hàng.")
+      }
     }
   }
 
   const handleBuyNow = async () => {
     const selectedDetail = product.detail.find((detail) => detail.product_detail_id === selectedDetailId)
-
     if (!selectedDetail) {
       toast.error("Vui lòng chọn kích thước và màu sắc trước khi mua hàng.")
       return
@@ -171,34 +233,41 @@ const ProductDetails = () => {
       return
     }
 
+    if (!validateQuantity()) {
+      return
+    }
+
     try {
-      const newItem = {
-        product_detail_id: selectedDetail.product_detail_id,
-        quantity,
-        size: selectedDetail.size.size_name,
-        color: selectedDetail.color.color_name,
-        img_url: selectedDetail.productImage.img_url,
-        price: product.price,
-        product_name: product.product_name,
-      }
+      const reserveResponse = await axios.post(`${API_URL}/product/reserve-stock`, {
+        items: [
+          {
+            productDetailId: selectedDetail.product_detail_id,
+            quantity: quantity,
+          },
+        ],
+      })
 
-      const response = await axios.post(
-        `${API_URL}/cart/add`,
-        {
-          newItem,
-        },
-        {
-          withCredentials: true,
-        },
-      )
-      dispatch(addCartDetail(newItem))
+      if (reserveResponse.status === 200) {
+        const newItem = {
+          product_detail_id: selectedDetail.product_detail_id,
+          quantity,
+          size: selectedDetail.size.size_name,
+          color: selectedDetail.color.color_name,
+          img_url: selectedDetail.productImage.img_url,
+          price: product.price,
+          product_name: product.product_name,
+        }
 
-      if (response.status === 200) {
         dispatch(setSelectedItems([newItem]))
         navigate("/checkout")
       }
     } catch (error) {
       console.error("Error buying now:", error)
+      if (error.response?.data?.message) {
+        toast.error(error.response.data.message)
+      } else {
+        toast.error("Đã xảy ra lỗi khi mua sản phẩm.")
+      }
     }
   }
 
@@ -207,7 +276,6 @@ const ProductDetails = () => {
       toast.error("Bình luận không được để trống!")
       return
     }
-
     if (comment.length > 25) {
       toast.error("Bình luận không được vượt quá 25 ký tự!")
       return
@@ -217,7 +285,6 @@ const ProductDetails = () => {
       .split("; ")
       .find((row) => row.startsWith("token="))
       ?.split("=")[1]
-
     if (!token) {
       toast.error("Bạn cần đăng nhập để bình luận!")
       navigate("/login")
@@ -267,7 +334,6 @@ const ProductDetails = () => {
       .split("; ")
       .find((row) => row.startsWith("token="))
       ?.split("=")[1]
-
     if (!token) {
       toast.error("Bạn cần đăng nhập để xóa bình luận!")
       navigate("/login")
@@ -296,6 +362,9 @@ const ProductDetails = () => {
   }
 
   const selectedDetail = product.detail?.find((detail) => detail.product_detail_id === Number(selectedDetailId))
+
+  const currentVariantStock = selectedDetail?.quantity || 0
+  const isCurrentVariantInStock = currentVariantStock > 0
 
   if (loading) {
     return (
@@ -373,36 +442,26 @@ const ProductDetails = () => {
               {/* Product Title & Actions */}
               <div className="flex justify-between items-start">
                 <h1 className="text-3xl font-bold text-gray-900 leading-tight">{product.product_name}</h1>
-                <div className="flex gap-2">
-                  <button className="p-3 bg-gray-100 hover:bg-red-100 rounded-full transition-colors group">
-                    <FontAwesomeIcon
-                      icon={faHeart}
-                      className="text-gray-600 group-hover:text-red-500 transition-colors"
-                    />
-                  </button>
-                  <button className="p-3 bg-gray-100 hover:bg-blue-100 rounded-full transition-colors group">
-                    <FontAwesomeIcon
-                      icon={faShare}
-                      className="text-gray-600 group-hover:text-blue-500 transition-colors"
-                    />
-                  </button>
-                </div>
               </div>
 
-              {/* Rating */}
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <FontAwesomeIcon
-                      key={i}
-                      icon={faStar}
-                      className={`text-sm ${i < 4 ? "text-yellow-400" : "text-gray-300"}`}
-                    />
-                  ))}
+              {/* Stock Status - ĐÃ SỬA LOGIC */}
+              <div
+                className={`p-4 rounded-xl ${
+                  stockStatus.quantity > 0 ? "bg-green-50 border border-green-200" : "bg-red-50 border border-red-200"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <FontAwesomeIcon
+                    icon={stockStatus.quantity > 0 ? faShield : faExclamationTriangle}
+                    className={stockStatus.quantity > 0 ? "text-green-600" : "text-red-600"}
+                  />
+                  <span className={`font-semibold ${stockStatus.quantity > 0 ? "text-green-800" : "text-red-800"}`}>
+                    {stockStatus.quantity > 0 ? `Còn ${stockStatus.quantity} sản phẩm` : "Hết hàng"}
+                  </span>
                 </div>
-                <span className="text-gray-600">(4.0)</span>
-                <span className="text-gray-400">|</span>
-                <span className="text-gray-600">{reviews.length} đánh giá</span>
+                {stockStatus.quantity <= 5 && stockStatus.quantity > 0 && (
+                  <p className="text-orange-600 text-sm mt-1">⚠️ Chỉ còn ít sản phẩm!</p>
+                )}
               </div>
 
               {/* Price */}
@@ -428,45 +487,54 @@ const ProductDetails = () => {
               <div className="space-y-4">
                 <h4 className="font-semibold text-gray-900">Tùy chọn sản phẩm:</h4>
                 <div className="grid grid-cols-1 gap-3">
-                  {product.detail?.map((detail) => (
-                    <label
-                      key={detail.product_detail_id}
-                      className={`flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all ${
-                        selectedDetailId === detail.product_detail_id
-                          ? "border-blue-500 bg-blue-50"
-                          : "border-gray-200 hover:border-gray-300"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="productDetail"
-                        value={detail.product_detail_id}
-                        checked={selectedDetailId === detail.product_detail_id}
-                        onChange={() => handleDetailSelect(detail.product_detail_id)}
-                        className="sr-only"
-                      />
-                      <div className="flex items-center justify-between w-full">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="w-6 h-6 rounded-full border-2"
-                            style={{ backgroundColor: detail.color.color_code || "#ccc" }}
-                          ></div>
-                          <span className="font-medium">
-                            Màu {detail.color.color_name} - Size {detail.size.size_name}
-                          </span>
-                        </div>
-                        {selectedDetailId === detail.product_detail_id && (
-                          <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                            <div className="w-2 h-2 bg-white rounded-full"></div>
+                  {product.detail?.map((detail) => {
+                    const detailStock = detail.quantity || 0
+                    const isDetailInStock = detailStock > 0
+
+                    return (
+                      <label
+                        key={detail.product_detail_id}
+                        className={`flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all ${
+                          selectedDetailId === detail.product_detail_id
+                            ? "border-blue-500 bg-blue-50"
+                            : "border-gray-200 hover:border-gray-300"
+                        } ${detailStock === 0 ? "opacity-50 cursor-not-allowed" : ""}`}
+                      >
+                        <input
+                          type="radio"
+                          name="productDetail"
+                          value={detail.product_detail_id}
+                          checked={selectedDetailId === detail.product_detail_id}
+                          onChange={() => handleDetailSelect(detail.product_detail_id)}
+                          className="sr-only"
+                          disabled={detailStock === 0}
+                        />
+                        <div className="flex items-center justify-between w-full">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="w-6 h-6 rounded-full border-2"
+                              style={{ backgroundColor: detail.color.color_code || "#ccc" }}
+                            ></div>
+                            <span className="font-medium">
+                              Màu {detail.color.color_name} - Size {detail.size.size_name}
+                            </span>
+                            <span className={`text-sm ${detailStock === 0 ? "text-red-500" : "text-gray-500"}`}>
+                              ({detailStock === 0 ? "Hết hàng" : `Còn ${detailStock}`})
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    </label>
-                  ))}
+                          {selectedDetailId === detail.product_detail_id && (
+                            <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
+                              <div className="w-2 h-2 bg-white rounded-full"></div>
+                            </div>
+                          )}
+                        </div>
+                      </label>
+                    )
+                  })}
                 </div>
               </div>
 
-              {/* Quantity Selector */}
+              {/* Quantity Selector - ĐÃ SỬA */}
               <div className="space-y-4">
                 <h4 className="font-semibold text-gray-900">Số lượng:</h4>
                 <div className="flex items-center gap-4">
@@ -474,34 +542,53 @@ const ProductDetails = () => {
                     <button
                       onClick={decrementQuantity}
                       className="p-3 hover:bg-gray-200 transition-colors"
-                      disabled={quantity <= 1}
+                      disabled={quantity <= 1 || stockStatus.quantity === 0}
                     >
                       <FontAwesomeIcon icon={faMinus} className="text-gray-600" />
                     </button>
-                    <span className="px-6 py-3 font-semibold min-w-[60px] text-center">{quantity}</span>
-                    <button onClick={incrementQuantity} className="p-3 hover:bg-gray-200 transition-colors">
+                    <span className="px-6 py-3 font-semibold min-w-[60px] text-center">
+                      {stockStatus.quantity === 0 ? 0 : quantity}
+                    </span>
+                    <button
+                      onClick={incrementQuantity}
+                      className="p-3 hover:bg-gray-200 transition-colors"
+                      disabled={quantity >= maxQuantity || stockStatus.quantity === 0}
+                    >
                       <FontAwesomeIcon icon={faPlus} className="text-gray-600" />
                     </button>
                   </div>
-                  <span className="text-gray-600">Còn lại: 99 sản phẩm</span>
+                  <span className="text-gray-600">
+                    {stockStatus.quantity > 0 ? `Còn lại: ${stockStatus.quantity} sản phẩm` : "Hết hàng"}
+                  </span>
                 </div>
               </div>
 
-              {/* Action Buttons */}
+              {/* Action Buttons - ĐÃ SỬA */}
               <div className="flex flex-col sm:flex-row gap-4 pt-4">
                 <button
                   onClick={handleBuyNow}
-                  className="flex-1 bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white py-4 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2"
+                  disabled={stockStatus.quantity === 0}
+                  className={`flex-1 py-4 rounded-xl font-semibold shadow-lg transition-all duration-300 transform flex items-center justify-center gap-2 ${
+                    stockStatus.quantity > 0
+                      ? "bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white hover:shadow-xl hover:scale-105"
+                      : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                  }`}
                 >
                   <FontAwesomeIcon icon={faBolt} />
-                  Mua Ngay
+                  {stockStatus.quantity > 0 ? "Mua Ngay" : "Hết hàng"}
                 </button>
+
                 <button
                   onClick={addToCart}
-                  className="flex-1 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white py-4 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2"
+                  disabled={stockStatus.quantity === 0}
+                  className={`flex-1 py-4 rounded-xl font-semibold shadow-lg transition-all duration-300 transform flex items-center justify-center gap-2 ${
+                    stockStatus.quantity > 0
+                      ? "bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white hover:shadow-xl hover:scale-105"
+                      : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                  }`}
                 >
                   <FontAwesomeIcon icon={faShoppingCart} />
-                  Thêm vào giỏ hàng
+                  {stockStatus.quantity > 0 ? "Thêm vào giỏ hàng" : "Hết hàng"}
                 </button>
               </div>
 
@@ -618,7 +705,7 @@ const ProductDetails = () => {
               ))
             ) : (
               <div className="text-center py-12">
-                <div className="text-gray-400 text-6xl mb-4">💬</div>
+                <div className="text-gray-400 text-6xl mb-4">📦</div>
                 <p className="text-gray-500 text-lg">Chưa có đánh giá nào cho sản phẩm này</p>
                 <p className="text-gray-400">Hãy là người đầu tiên đánh giá!</p>
               </div>
@@ -639,7 +726,8 @@ const ProductDetails = () => {
           }}
         />
 
-        <RelateProduct />
+        {/* ✅ SỬA: Truyền category_id và id của sản phẩm hiện tại xuống RelateProduct */}
+        <RelateProduct categoryId={product.category_id} currentProductId={id} />
       </div>
     </div>
   )
