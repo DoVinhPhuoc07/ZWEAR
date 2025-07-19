@@ -34,6 +34,10 @@ module.exports = (sequelize, DataTypes) => {
                 type: DataTypes.TINYINT(1),
                 allowNull: false,
                 defaultValue: 0
+            },
+            slug: {
+                type: DataTypes.STRING(255),
+                allowNull: false,
             }
         },
         {

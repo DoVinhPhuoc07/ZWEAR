@@ -118,10 +118,9 @@ function NewCategories() {
                       d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
                     />
                   </svg>
-                  ID danh mục chính
+                  Danh mục chính
                 </label>
-                <input
-                  type="text"
+                <select
                   name="category_parent_id"
                   value={formik.values.category_parent_id}
                   onChange={formik.handleChange}
@@ -131,8 +130,14 @@ function NewCategories() {
                       ? "border-red-500 bg-red-50"
                       : "border-gray-300 hover:border-blue-400"
                   }`}
-                  placeholder="Nhập ID danh mục chính (1: Áo, 2: Quần, 3: Phụ kiện, 4: Giày)"
-                />
+                  required
+                >
+                  <option value="">Chọn danh mục chính</option>
+                  <option value="1">Áo (Áo thun, Áo sơ mi, Áo khoác...)</option>
+                  <option value="2">Quần (Quần jean, Quần tây, Quần short...)</option>
+                  <option value="3">Phụ kiện (Túi xách, Mũ, Kính...)</option>
+                  <option value="4">Giày (Giày thể thao, Giày tây, Sandal...)</option>
+                </select>
                 {formik.touched.category_parent_id && formik.errors.category_parent_id && (
                   <div className="flex items-center gap-2 text-red-600 text-sm mt-2">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

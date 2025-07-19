@@ -19,4 +19,5 @@ productRoutes.get('/discounted-products', productController.getDiscountedProduct
 productRoutes.get('/product/slug/:slug', productController.getProductBySlug);
 productRoutes.get('/stock/:productDetailId', productController.getStockByProductDetailId);
 productRoutes.post('/reserve-stock', productController.reserveStock);
+productRoutes.delete("/:id", productController.deleteProduct)
 module.exports = productRoutes;

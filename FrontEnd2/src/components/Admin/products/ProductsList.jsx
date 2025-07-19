@@ -59,18 +59,37 @@ function ProductList() {
     }
   }
 
+  // Thêm hàm xóa sản phẩm
+  const deleteProduct = async (product_id) => {
+    try {
+      const response = await axios.delete(`${API_URL}/product/${product_id}`)
+      if (response.status === 200) {
+        fetchProducts()
+        setShowConfirmModal(false)
+        setConfirmAction(null)
+      } else {
+        console.error("Lỗi khi xóa sản phẩm")
+      }
+    } catch (error) {
+      console.error("Lỗi khi xóa sản phẩm:", error)
+    }
+  }
+
   const handleConfirmAction = (product, action) => {
     setConfirmAction({ product, action })
     setShowConfirmModal(true)
     setDropdownOpen(null)
   }
 
+  // Thêm vào executeConfirmAction
   const executeConfirmAction = () => {
     if (confirmAction) {
       if (confirmAction.action === "hide") {
         hideProduct(confirmAction.product.product_id, false)
       } else if (confirmAction.action === "show") {
         hideProduct(confirmAction.product.product_id, true)
+      } else if (confirmAction.action === "delete") {
+        deleteProduct(confirmAction.product.product_id)
       }
     }
   }
@@ -168,8 +187,18 @@ function ProductList() {
   const ConfirmationModal = ({ isOpen, onClose, onConfirm, action }) => {
     if (!isOpen || !action) return null
 
-    const actionText = action.action === "hide" ? "ẩn" : "hiển thị"
-    const actionColor = action.action === "hide" ? "red" : "green"
+    let actionText = ""
+    let actionColor = ""
+    if (action.action === "hide") {
+      actionText = "ẩn"
+      actionColor = "red"
+    } else if (action.action === "show") {
+      actionText = "hiển thị"
+      actionColor = "green"
+    } else if (action.action === "delete") {
+      actionText = "xóa"
+      actionColor = "red"
+    }
 
     return (
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -218,12 +247,18 @@ function ProductList() {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeWidth={2}
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                    d={
+                      action.action === "delete"
+                        ? "M6 18L18 6M6 6l12 12"
+                        : "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                    }
                   />
                 </svg>
               </div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Bạn có chắc chắn muốn {actionText} sản phẩm này?
+                {action.action === "delete"
+                  ? "Bạn có chắc chắn muốn xóa sản phẩm này?"
+                  : `Bạn có chắc chắn muốn ${actionText} sản phẩm này?`}
               </h3>
               <p className="text-gray-600">
                 Sản phẩm: <span className="font-semibold text-gray-800">"{action.product.product_name}"</span>
@@ -272,7 +307,9 @@ function ProductList() {
                 </svg>
                 <div className="ml-3">
                   <p className={`text-sm ${actionColor === "green" ? "text-green-700" : "text-red-700"}`}>
-                    {action.action === "show"
+                    {action.action === "delete"
+                      ? "Sau khi xóa, sản phẩm sẽ bị loại bỏ hoàn toàn khỏi hệ thống."
+                      : action.action === "show"
                       ? "Sau khi hiển thị, sản phẩm sẽ có thể được khách hàng xem và mua."
                       : "Sau khi ẩn, sản phẩm sẽ không hiển thị cho khách hàng."}
                   </p>
@@ -296,7 +333,11 @@ function ProductList() {
                     : "bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700"
                 } text-white rounded-xl font-medium transition-all duration-300 transform hover:scale-105`}
               >
-                {action.action === "show" ? "Hiển thị sản phẩm" : "Ẩn sản phẩm"}
+                {action.action === "delete"
+                  ? "Xóa sản phẩm"
+                  : action.action === "show"
+                  ? "Hiển thị sản phẩm"
+                  : "Ẩn sản phẩm"}
               </button>
             </div>
           </div>
@@ -680,6 +721,27 @@ function ProductList() {
                                     <span className="text-sm text-gray-700">Ẩn sản phẩm</span>
                                   </>
                                 )}
+                              </button>
+
+                              <div className="border-t border-gray-100 my-1"></div>
+                              <button
+                                onClick={() => handleConfirmAction(product, "delete")}
+                                className="w-full px-4 py-2 text-left hover:bg-gray-100 transition-colors duration-200 flex items-center gap-2"
+                              >
+                                <svg
+                                  className="w-4 h-4 text-red-600"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M6 18L18 6M6 6l12 12"
+                                  />
+                                </svg>
+                                <span className="text-sm text-red-700">Xóa sản phẩm</span>
                               </button>
                             </div>
                           </div>

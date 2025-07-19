@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import emailjs from "@emailjs/browser";
 import { FaEnvelope, FaUser, FaPaperPlane, FaPhone, FaMapMarkerAlt, FaClock, FaCheckCircle } from "react-icons/fa";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const Contact = () => {
   const [loading, setLoading] = useState(false);
@@ -18,33 +19,30 @@ const Contact = () => {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-  
-    emailjs
-      .sendForm(
-        "service_zajfqos",
-        "template_77jcf8y",
-        e.target,
-        "lDMI9mtsBRTK-joT6"
-      )
-      .then(
-        () => {
-          setLoading(false);
-          setMessageSent(true);
-          setFormData({ to_name: '', user_email: '', message: '' });
-          e.target.reset();
-          
-          // Auto hide success message after 5 seconds
-          setTimeout(() => setMessageSent(false), 5000);
-        },
-        (error) => {
-          setLoading(false);
-          console.error("Error sending email:", error);
-          alert("Có lỗi xảy ra. Vui lòng thử lại.");
-        }
-      );
+
+    try {
+      const res = await fetch(`${API_URL}/support`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json();
+      setLoading(false);
+
+      if (data.success) {
+        setMessageSent(true);
+        setFormData({ to_name: '', user_email: '', message: '' });
+        setTimeout(() => setMessageSent(false), 5000);
+      } else {
+        alert(data.message || "Có lỗi xảy ra. Vui lòng thử lại.");
+      }
+    } catch (error) {
+      setLoading(false);
+      alert("Có lỗi xảy ra. Vui lòng thử lại.");
+    }
   };
 
   return (
@@ -83,8 +81,8 @@ const Contact = () => {
               </div>
               <h3 className="text-2xl font-bold text-gray-800">Email</h3>
             </div>
-            <p className="text-gray-600 text-lg">zwear@gmail.com</p>
-            <p className="text-gray-600 text-lg">zwearsupport@gmail.com</p>
+            <p className="text-gray-600 text-lg">quinxora@gmail.com</p>
+            <p className="text-gray-600 text-lg">quinxora@gmail.com</p>
           </div>
 
           <div className="bg-white/70 backdrop-blur-lg rounded-2xl p-8 shadow-xl border border-white/20 hover:shadow-2xl transition-all duration-300">

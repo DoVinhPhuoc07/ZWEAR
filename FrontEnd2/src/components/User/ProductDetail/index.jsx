@@ -25,12 +25,39 @@ import {
 } from "@fortawesome/free-solid-svg-icons"
 import RelateProduct from "./RelateProduct" // Đảm bảo đường dẫn đúng
 
+// Define a mapping for common Vietnamese color names to hex codes
+const colorNameToHex = {
+  đen: "#000000",
+  trắng: "#FFFFFF",
+  "xanh dương": "#0000FF",
+  đỏ: "#FF0000",
+  vàng: "#FFFF00",
+  "xanh lá": "#00FF00",
+  hồng: "#FFC0CB",
+  tím: "#800080",
+  cam: "#FFA500",
+  nâu: "#A52A2A",
+  xám: "#808080",
+  // Add more common colors as needed
+}
+
+// Helper function to get the display color
+const getDisplayColor = (colorName, colorCode) => {
+  // Prioritize color_code if it's a valid hex string
+  if (colorCode && typeof colorCode === "string" && colorCode.startsWith("#") && colorCode.length >= 4) {
+    return colorCode
+  }
+  // Fallback to colorNameToHex mapping
+  const normalizedName = colorName?.toLowerCase().trim()
+  return colorNameToHex[normalizedName] || "#ccc" // Default to light gray if no match
+}
+
 const ProductDetails = () => {
   const { id } = useParams()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [product, setProduct] = useState({})
-  const [selectedDetailId, setSelectedDetailId] = useState("")
+  const [selectedDetailId, setSelectedDetailId] = useState(null) // Changed initial state to null
   const [quantity, setQuantity] = useState(1)
   const [maxQuantity, setMaxQuantity] = useState(0)
   const [stockStatus, setStockStatus] = useState({ inStock: true, quantity: 0 })
@@ -41,27 +68,34 @@ const ProductDetails = () => {
   const [purchasedProductsId, setPurchasedProductsId] = useState([])
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [isImageZoomed, setIsImageZoomed] = useState(false)
-  const [isFavorite, setIsFavorite] = useState(false)
+  const [isFavorite, setIsFavorite] = useState(false) // This state is not used in the provided code, keeping it as is.
   const dispatch = useDispatch()
+
+  // New state variables for size and color selection
+  const [selectedSizeId, setSelectedSizeId] = useState(null)
+  const [selectedColorId, setSelectedColorId] = useState(null)
+  const [groupedProductDetails, setGroupedProductDetails] = useState({}) // To store details grouped by size
 
   const updateStockFromSelectedDetail = (productDetailId, productData) => {
     const selectedDetail = productData.detail?.find((detail) => detail.product_detail_id === productDetailId)
-
     if (selectedDetail) {
       const availableQuantity = selectedDetail.quantity || 0
       console.log("Selected detail stock:", availableQuantity)
-
       setStockStatus({
         inStock: availableQuantity > 0,
         quantity: availableQuantity,
       })
       setMaxQuantity(availableQuantity)
-
       if (availableQuantity > 0) {
         setQuantity(1)
       } else {
         setQuantity(0)
       }
+    } else {
+      // If no detail is selected or found, set stock to 0
+      setStockStatus({ inStock: false, quantity: 0 })
+      setMaxQuantity(0)
+      setQuantity(0)
     }
   }
 
@@ -72,15 +106,12 @@ const ProductDetails = () => {
         .find((row) => row.startsWith("token="))
         ?.split("=")[1]
       if (!token) return
-
       const payload = JSON.parse(atob(token.split(".")[1]))
       const userId = payload.id
-
       const response = await axios.get(`${API_URL}/orders/${userId}`, { withCredentials: true })
       const filteredData = response.data.order
         .filter((order) => order.order_status === "Đã giao")
         .flatMap((order) => order.orderDetail.map((detail) => detail.productDetail.product_id))
-
       setPurchasedProductsId(filteredData)
     } catch (error) {
       console.error("Error fetching orders:", error)
@@ -100,10 +131,40 @@ const ProductDetails = () => {
         console.log("Product data:", data)
         setProduct(data)
 
+        // Group details by size
+        const grouped = {}
+        data.detail?.forEach((detail) => {
+          const sizeId = detail.size.size_id
+          if (!grouped[sizeId]) {
+            grouped[sizeId] = {
+              size_name: detail.size.size_name,
+              size_id: sizeId,
+              colors: [], // This will store the full detail objects for each color
+            }
+          }
+          grouped[sizeId].colors.push(detail)
+        })
+        setGroupedProductDetails(grouped)
+
+        // Set initial selection: first size, then first available color for that size
         if (data.detail && data.detail.length > 0) {
           const firstDetail = data.detail[0]
-          setSelectedDetailId(firstDetail.product_detail_id)
-          updateStockFromSelectedDetail(firstDetail.product_detail_id, data)
+          setSelectedSizeId(firstDetail.size.size_id)
+          // Find the first available color for the initially selected size
+          const initialSizeGroup = grouped[firstDetail.size.size_id]
+          if (initialSizeGroup && initialSizeGroup.colors.length > 0) {
+            const firstAvailableColorDetail = initialSizeGroup.colors.find((detail) => detail.quantity > 0)
+            if (firstAvailableColorDetail) {
+              setSelectedColorId(firstAvailableColorDetail.color.color_id)
+              setSelectedDetailId(firstAvailableColorDetail.product_detail_id) // Set initial selectedDetailId
+              updateStockFromSelectedDetail(firstAvailableColorDetail.product_detail_id, data)
+            } else {
+              // If no colors are in stock for the first size, clear selections
+              setSelectedColorId(null)
+              setSelectedDetailId(null)
+              updateStockFromSelectedDetail(null, data) // Update stock to 0
+            }
+          }
         }
       })
       .catch((error) => {
@@ -122,7 +183,6 @@ const ProductDetails = () => {
       setUserId(payload.id)
     }
 
-    if (!renderComment) return
     fetch(`${API_URL}/review/${id}`)
       .then((response) => response.json())
       .then((data) => {
@@ -131,20 +191,49 @@ const ProductDetails = () => {
       .catch((error) => {
         console.error("Error fetching reviews:", error)
       })
-
     setRenderComment(false)
   }, [id, renderComment])
 
+  // Effect to update selectedDetailId and stock when size or color changes
   useEffect(() => {
-    if (product.detail && selectedDetailId) {
-      updateStockFromSelectedDetail(selectedDetailId, product)
+    if (product.detail && selectedSizeId !== null && selectedColorId !== null) {
+      const foundDetail = product.detail.find(
+        (detail) => detail.size.size_id === selectedSizeId && detail.color.color_id === selectedColorId,
+      )
+      if (foundDetail) {
+        setSelectedDetailId(foundDetail.product_detail_id)
+        updateStockFromSelectedDetail(foundDetail.product_detail_id, product)
+      } else {
+        // If the combination is not found (e.g., out of stock or invalid), reset stock
+        setSelectedDetailId(null)
+        updateStockFromSelectedDetail(null, product) // Pass null to reset stock
+      }
+    } else {
+      // If either size or color is not selected, clear detail and stock
+      setSelectedDetailId(null)
+      updateStockFromSelectedDetail(null, product) // Pass null to reset stock
     }
-  }, [product, selectedDetailId])
+  }, [selectedSizeId, selectedColorId, product])
 
-  const handleDetailSelect = (detailId) => {
-    setSelectedDetailId(detailId)
-    setQuantity(1)
-    updateStockFromSelectedDetail(detailId, product)
+  const handleSizeSelect = (sizeId) => {
+    setSelectedSizeId(sizeId)
+    // Automatically select the first available color for this size
+    const sizeGroup = groupedProductDetails[sizeId]
+    if (sizeGroup && sizeGroup.colors.length > 0) {
+      const firstAvailableColorDetail = sizeGroup.colors.find((detail) => detail.quantity > 0)
+      if (firstAvailableColorDetail) {
+        setSelectedColorId(firstAvailableColorDetail.color.color_id)
+      } else {
+        // All colors for this size are out of stock, clear color selection
+        setSelectedColorId(null)
+      }
+    } else {
+      setSelectedColorId(null)
+    }
+  }
+
+  const handleColorSelect = (colorId) => {
+    setSelectedColorId(colorId)
   }
 
   const incrementQuantity = () => {
@@ -182,17 +271,14 @@ const ProductDetails = () => {
       navigate("/login")
       return
     }
-
     const selectedDetail = product.detail.find((detail) => detail.product_detail_id == selectedDetailId)
     if (!selectedDetail) {
-      toast.error("Vui lòng chọn một chi tiết sản phẩm trước khi thêm vào giỏ hàng.")
+      toast.error("Vui lòng chọn kích thước và màu sắc trước khi thêm vào giỏ hàng.")
       return
     }
-
     if (!validateQuantity()) {
       return
     }
-
     try {
       const newItem = {
         product_detail_id: selectedDetail.product_detail_id,
@@ -203,7 +289,6 @@ const ProductDetails = () => {
         price: product.price,
         name: product.product_name,
       }
-
       const response = await axios.post(`${API_URL}/cart/add`, { newItem }, { withCredentials: true })
       if (response.status === 200) {
         dispatch(addCartDetail(newItem))
@@ -225,28 +310,28 @@ const ProductDetails = () => {
       toast.error("Vui lòng chọn kích thước và màu sắc trước khi mua hàng.")
       return
     }
-
     const token = document.cookie.split(";").find((cookie) => cookie.trim().startsWith("token="))
     if (!token) {
       toast.error("Bạn cần phải đăng nhập trước khi mua sản phẩm.")
       navigate("/login")
       return
     }
-
     if (!validateQuantity()) {
       return
     }
-
     try {
-      const reserveResponse = await axios.post(`${API_URL}/product/reserve-stock`, {
-        items: [
-          {
-            productDetailId: selectedDetail.product_detail_id,
-            quantity: quantity,
-          },
-        ],
-      })
-
+      const reserveResponse = await axios.post(
+        `${API_URL}/product/reserve-stock`,
+        {
+          items: [
+            {
+              productDetailId: selectedDetail.product_detail_id,
+              quantity: quantity,
+            },
+          ],
+        },
+        { withCredentials: true },
+      )
       if (reserveResponse.status === 200) {
         const newItem = {
           product_detail_id: selectedDetail.product_detail_id,
@@ -257,7 +342,6 @@ const ProductDetails = () => {
           price: product.price,
           product_name: product.product_name,
         }
-
         dispatch(setSelectedItems([newItem]))
         navigate("/checkout")
       }
@@ -280,7 +364,6 @@ const ProductDetails = () => {
       toast.error("Bình luận không được vượt quá 25 ký tự!")
       return
     }
-
     const token = document.cookie
       .split("; ")
       .find((row) => row.startsWith("token="))
@@ -290,20 +373,16 @@ const ProductDetails = () => {
       navigate("/login")
       return
     }
-
     const payload = JSON.parse(atob(token.split(".")[1]))
     const userId = payload.id
-
     if (!userId) {
       toast.error("Không tìm thấy thông tin người dùng!")
       return
     }
-
     if (!purchasedProductsId.includes(Number(id))) {
       toast.error("Bạn phải mua sản phẩm mới được bình luận!")
       return
     }
-
     try {
       const newReview = {
         content: comment,
@@ -311,13 +390,9 @@ const ProductDetails = () => {
         product_detail_id: id,
         user_id: userId,
       }
-
       const response = await axios.post(`${API_URL}/review`, newReview, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       })
-
       if (response.status === 201) {
         setComment("")
         setRenderComment(true)
@@ -339,14 +414,10 @@ const ProductDetails = () => {
       navigate("/login")
       return
     }
-
     try {
       const response = await axios.delete(`${API_URL}/review/${reviewId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       })
-
       if (response.status === 200) {
         toast.success("Xóa bình luận thành công!")
         setReviews((prevReviews) => prevReviews.filter((review) => review.review_id !== reviewId))
@@ -361,10 +432,25 @@ const ProductDetails = () => {
     }
   }
 
-  const selectedDetail = product.detail?.find((detail) => detail.product_detail_id === Number(selectedDetailId))
-
+  const selectedDetail = product.detail?.find((detail) => detail.product_detail_id === selectedDetailId)
   const currentVariantStock = selectedDetail?.quantity || 0
   const isCurrentVariantInStock = currentVariantStock > 0
+
+  // Logic to get unique image URLs for thumbnails based on selected size
+  const uniqueThumbnailsForSelectedSize = []
+  const seenImageUrlsForSelectedSize = new Set()
+
+  if (selectedSizeId) {
+    const detailsForSelectedSize = product.detail?.filter((detail) => detail.size.size_id === selectedSizeId)
+
+    detailsForSelectedSize?.forEach((detail) => {
+      const imageUrl = detail.productImage?.img_url
+      if (imageUrl && !seenImageUrlsForSelectedSize.has(imageUrl)) {
+        uniqueThumbnailsForSelectedSize.push(detail) // Store the whole detail object for easy access to size/color
+        seenImageUrlsForSelectedSize.add(imageUrl)
+      }
+    })
+  }
 
   if (loading) {
     return (
@@ -413,22 +499,25 @@ const ProductDetails = () => {
                     <FontAwesomeIcon icon={faSearchPlus} className="text-gray-600" />
                   </div>
                 </div>
-
-                {/* Thumbnail Images */}
+                {/* Thumbnail Images - Modified to show unique images */}
                 <div className="flex gap-2 overflow-x-auto">
-                  {product.detail?.slice(0, 4).map((detail, index) => (
+                  {uniqueThumbnailsForSelectedSize.slice(0, 4).map((detail, index) => (
                     <div
-                      key={detail.product_detail_id}
+                      key={detail.productImage?.img_url || index}
                       className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden cursor-pointer border-2 transition-all ${
-                        selectedDetailId === detail.product_detail_id
+                        selectedDetail?.productImage?.img_url === detail.productImage?.img_url
                           ? "border-blue-500 shadow-lg"
                           : "border-gray-200 hover:border-gray-300"
                       }`}
-                      onClick={() => handleDetailSelect(detail.product_detail_id)}
+                      onClick={() => {
+                        // When a thumbnail is clicked, set the size and color of that specific detail
+                        setSelectedSizeId(detail.size.size_id)
+                        setSelectedColorId(detail.color.color_id)
+                      }}
                     >
                       <img
                         src={`${API_URL}/img/${detail.productImage?.img_url}`}
-                        alt={`${product.product_name} ${index + 1}`}
+                        alt={`${product.product_name} ${detail.color.color_name} ${detail.size.size_name}`}
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -442,9 +531,13 @@ const ProductDetails = () => {
               {/* Product Title & Actions */}
               <div className="flex justify-between items-start">
                 <h1 className="text-3xl font-bold text-gray-900 leading-tight">{product.product_name}</h1>
+                <span className="text-gray-500 text-sm flex items-center gap-1">
+                  <i className="fas fa-eye mr-1"></i>
+                  {product.views}
+                </span>
               </div>
 
-              {/* Stock Status - ĐÃ SỬA LOGIC */}
+              {/* Stock Status */}
               <div
                 className={`p-4 rounded-xl ${
                   stockStatus.quantity > 0 ? "bg-green-50 border border-green-200" : "bg-red-50 border border-red-200"
@@ -483,58 +576,95 @@ const ProductDetails = () => {
                 </div>
               </div>
 
-              {/* Product Options */}
+              {/* Product Options - Modified to group by size and then color */}
               <div className="space-y-4">
                 <h4 className="font-semibold text-gray-900">Tùy chọn sản phẩm:</h4>
-                <div className="grid grid-cols-1 gap-3">
-                  {product.detail?.map((detail) => {
-                    const detailStock = detail.quantity || 0
-                    const isDetailInStock = detailStock > 0
-
-                    return (
-                      <label
-                        key={detail.product_detail_id}
-                        className={`flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all ${
-                          selectedDetailId === detail.product_detail_id
-                            ? "border-blue-500 bg-blue-50"
-                            : "border-gray-200 hover:border-gray-300"
-                        } ${detailStock === 0 ? "opacity-50 cursor-not-allowed" : ""}`}
-                      >
-                        <input
-                          type="radio"
-                          name="productDetail"
-                          value={detail.product_detail_id}
-                          checked={selectedDetailId === detail.product_detail_id}
-                          onChange={() => handleDetailSelect(detail.product_detail_id)}
-                          className="sr-only"
-                          disabled={detailStock === 0}
-                        />
-                        <div className="flex items-center justify-between w-full">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="w-6 h-6 rounded-full border-2"
-                              style={{ backgroundColor: detail.color.color_code || "#ccc" }}
-                            ></div>
-                            <span className="font-medium">
-                              Màu {detail.color.color_name} - Size {detail.size.size_name}
-                            </span>
-                            <span className={`text-sm ${detailStock === 0 ? "text-red-500" : "text-gray-500"}`}>
-                              ({detailStock === 0 ? "Hết hàng" : `Còn ${detailStock}`})
-                            </span>
-                          </div>
-                          {selectedDetailId === detail.product_detail_id && (
-                            <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                              <div className="w-2 h-2 bg-white rounded-full"></div>
-                            </div>
-                          )}
-                        </div>
-                      </label>
-                    )
-                  })}
+                {/* Size Selection */}
+                <div className="space-y-3">
+                  <h5 className="font-medium text-gray-800">Kích thước:</h5>
+                  <div className="flex flex-wrap gap-3">
+                    {Object.values(groupedProductDetails).map((sizeGroup) => {
+                      // Check if any color for this size is in stock
+                      const isSizeAvailable = sizeGroup.colors.some((detail) => detail.quantity > 0)
+                      return (
+                        <label
+                          key={sizeGroup.size_id}
+                          className={`flex items-center px-5 py-2 border-2 rounded-xl cursor-pointer transition-all duration-200 text-lg font-semibold ${
+                            selectedSizeId === sizeGroup.size_id
+                              ? "border-blue-500 bg-blue-50 text-blue-700 shadow-md"
+                              : "border-gray-200 hover:border-gray-300 text-gray-700"
+                          } ${!isSizeAvailable ? "opacity-50 cursor-not-allowed bg-gray-100 text-gray-400" : ""}`}
+                        >
+                          <input
+                            type="radio"
+                            name="productSize"
+                            value={sizeGroup.size_id}
+                            checked={selectedSizeId === sizeGroup.size_id}
+                            onChange={() => handleSizeSelect(sizeGroup.size_id)}
+                            className="sr-only"
+                            disabled={!isSizeAvailable}
+                          />
+                          <span>{sizeGroup.size_name}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
                 </div>
+
+                {/* Color Selection (conditionally rendered based on selected size) */}
+                {selectedSizeId && groupedProductDetails[selectedSizeId] && (
+                  <div className="space-y-3">
+                    <h5 className="font-medium text-gray-800">
+                      Màu sắc:{" "}
+                      {selectedColorId &&
+                        product.detail?.find((d) => d.color.color_id === selectedColorId)?.color?.color_name && (
+                          <span className="font-semibold text-gray-900">
+                            {product.detail.find((d) => d.color.color_id === selectedColorId).color.color_name}
+                          </span>
+                        )}
+                    </h5>
+                    <div className="flex flex-wrap gap-3">
+                      {groupedProductDetails[selectedSizeId].colors.map((detail) => {
+                        const detailStock = detail.quantity || 0
+                        const isDetailInStock = detailStock > 0
+                        return (
+                          <label
+                            key={detail.product_detail_id} // Use product_detail_id as key for uniqueness
+                            className={`relative w-10 h-10 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 ${
+                              selectedColorId === detail.color.color_id
+                                ? "border-blue-500 ring-2 ring-blue-500 ring-offset-2" // Add ring for better selection visual
+                                : "border-gray-200 hover:border-gray-300"
+                            } ${!isDetailInStock ? "opacity-50 cursor-not-allowed" : ""}`}
+                            style={{
+                              backgroundColor: getDisplayColor(detail.color.color_name, detail.color.color_code),
+                            }}
+                            title={`Màu ${detail.color.color_name} (${detailStock === 0 ? "Hết hàng" : `Còn ${detailStock}`})`}
+                          >
+                            <input
+                              type="radio"
+                              name="productColor"
+                              value={detail.color.color_id}
+                              checked={selectedColorId === detail.color.color_id}
+                              onChange={() => handleColorSelect(detail.color.color_id)}
+                              className="sr-only"
+                              disabled={!isDetailInStock}
+                            />
+                            <span className="sr-only">Màu {detail.color.color_name}</span>
+                            {selectedColorId === detail.color.color_id && (
+                              <div className="w-4 h-4 bg-white rounded-full flex items-center justify-center">
+                                {/* Checkmark or dot for selected color */}
+                                <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                              </div>
+                            )}
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Quantity Selector - ĐÃ SỬA */}
+              {/* Quantity Selector */}
               <div className="space-y-4">
                 <h4 className="font-semibold text-gray-900">Số lượng:</h4>
                 <div className="flex items-center gap-4">
@@ -563,32 +693,31 @@ const ProductDetails = () => {
                 </div>
               </div>
 
-              {/* Action Buttons - ĐÃ SỬA */}
+              {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row gap-4 pt-4">
                 <button
                   onClick={handleBuyNow}
-                  disabled={stockStatus.quantity === 0}
+                  disabled={stockStatus.quantity === 0 || selectedDetailId === null}
                   className={`flex-1 py-4 rounded-xl font-semibold shadow-lg transition-all duration-300 transform flex items-center justify-center gap-2 ${
-                    stockStatus.quantity > 0
+                    stockStatus.quantity > 0 && selectedDetailId !== null
                       ? "bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white hover:shadow-xl hover:scale-105"
                       : "bg-gray-300 text-gray-500 cursor-not-allowed"
                   }`}
                 >
                   <FontAwesomeIcon icon={faBolt} />
-                  {stockStatus.quantity > 0 ? "Mua Ngay" : "Hết hàng"}
+                  {stockStatus.quantity > 0 && selectedDetailId !== null ? "Mua Ngay" : "Hết hàng"}
                 </button>
-
                 <button
                   onClick={addToCart}
-                  disabled={stockStatus.quantity === 0}
+                  disabled={stockStatus.quantity === 0 || selectedDetailId === null}
                   className={`flex-1 py-4 rounded-xl font-semibold shadow-lg transition-all duration-300 transform flex items-center justify-center gap-2 ${
-                    stockStatus.quantity > 0
+                    stockStatus.quantity > 0 && selectedDetailId !== null
                       ? "bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white hover:shadow-xl hover:scale-105"
                       : "bg-gray-300 text-gray-500 cursor-not-allowed"
                   }`}
                 >
                   <FontAwesomeIcon icon={faShoppingCart} />
-                  {stockStatus.quantity > 0 ? "Thêm vào giỏ hàng" : "Hết hàng"}
+                  {stockStatus.quantity > 0 && selectedDetailId !== null ? "Thêm vào giỏ hàng" : "Hết hàng"}
                 </button>
               </div>
 
@@ -640,7 +769,6 @@ const ProductDetails = () => {
         {/* Comments Section */}
         <div className="bg-white rounded-3xl shadow-xl p-8 mb-12">
           <h3 className="text-2xl font-bold mb-8 text-gray-900">Đánh giá sản phẩm</h3>
-
           {/* Comment Form */}
           <div className="mb-8 p-6 bg-gradient-to-r from-blue-50 to-purple-50 rounded-2xl">
             <h4 className="font-semibold mb-4 text-gray-900">Viết đánh giá của bạn</h4>
@@ -661,7 +789,6 @@ const ProductDetails = () => {
               </button>
             </div>
           </div>
-
           {/* Comments List */}
           <div className="space-y-6">
             {reviews.length > 0 ? (
@@ -712,7 +839,6 @@ const ProductDetails = () => {
             )}
           </div>
         </div>
-
         <Toaster
           position="top-center"
           toastOptions={{
@@ -725,7 +851,6 @@ const ProductDetails = () => {
             },
           }}
         />
-
         {/* ✅ SỬA: Truyền category_id và id của sản phẩm hiện tại xuống RelateProduct */}
         <RelateProduct categoryId={product.category_id} currentProductId={id} />
       </div>

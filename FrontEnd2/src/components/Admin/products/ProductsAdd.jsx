@@ -10,8 +10,8 @@ function ProductAdd() {
     product_name: "",
     category_id: "",
     price: "",
-    price_promotion: 0,
-    img_url: "",
+    price_promotion: 0
+    // Đã xoá img_url vì không dùng nữa
   })
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(false)
@@ -42,7 +42,6 @@ function ProductAdd() {
         category_id: "",
         price: "",
         price_promotion: 0,
-        img_url: "",
       })
       navigate("/admin/productlist")
     } catch (error) {
@@ -253,34 +252,6 @@ function ProductAdd() {
                   )}
                 </div>
               </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-3">
-                  <svg
-                    className="w-5 h-5 inline mr-2 text-blue-500"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                  URL hình ảnh
-                </label>
-                <input
-                  type="text"
-                  name="img_url"
-                  value={product.img_url}
-                  onChange={handleChange}
-                  required
-                  className="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300 hover:border-blue-400"
-                  placeholder="Nhập URL hình ảnh sản phẩm"
-                />
-              </div>
             </div>
 
             {/* Action Buttons */}
@@ -341,7 +312,6 @@ function ProductAdd() {
                 <div className="text-sm text-gray-600 space-y-1">
                   <p>• Tên sản phẩm phải là duy nhất trong hệ thống</p>
                   <p>• Giá khuyến mãi phải nhỏ hơn giá gốc</p>
-                  <p>• URL hình ảnh nên sử dụng định dạng JPG, PNG hoặc WebP</p>
                   <p>• Sau khi thêm sản phẩm, bạn có thể thêm chi tiết như màu sắc, kích thước</p>
                 </div>
               </div>

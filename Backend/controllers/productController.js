@@ -30,13 +30,22 @@ const productController = {
   async getProductById(req, res) {
     const productId = req.params.id // Lấy ID từ tham số URL
     try {
+      await Product.increment('views', { by: 1, where: { product_id: productId } });
+
       const product = await Product.findOne({
         where: { product_id: productId },
+        attributes: [
+          "product_id",
+          "product_name",
+          "price",
+          "price_promotion",
+          "category_id",
+          "views", ],
         include: [
           {
             model: ProductDetail,
             as: "detail",
-            attributes: ["product_detail_id", "quantity", "color_id", "size_id", "product_id"], // thêm quantity ở đây!
+            attributes: ["product_detail_id", "quantity", "color_id", "size_id", "product_id"],
             include: [
               { model: Size, as: "size" },
               { model: Color, as: "color" },
@@ -288,11 +297,30 @@ const productController = {
   async addProduct(req, res) {
     const { product_name, price, category_id, price_promotion } = req.body
     try {
+      // Tạo slug tự động từ tên sản phẩm, loại bỏ dấu tiếng Việt
+      const slug = product_name
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // loại bỏ dấu
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, "") // chỉ giữ chữ, số, khoảng trắng, dấu -
+        .trim()
+        .replace(/\s+/g, "-") // thay khoảng trắng bằng dấu -
+
       const newProduct = await Product.create({
         product_name,
         price,
         price_promotion: price_promotion || 0,
         category_id,
+        slug, // Thêm trường slug
+      })
+
+      console.log("Thêm sản phẩm:", {
+        product_name,
+        price,
+        price_promotion,
+        category_id,
+        slug,
+        newProduct,
       })
 
       res.status(201).json({
@@ -300,6 +328,7 @@ const productController = {
         newProduct,
       })
     } catch (error) {
+      console.error("Lỗi khi thêm sản phẩm:", error)
       res.status(500).json({ message: `Lỗi khi thêm sản phẩm: ${error.message}` })
     }
   },
@@ -448,6 +477,41 @@ const productController = {
       res.status(500).json({ message: `Lỗi khi tính tổng số lượng sản phẩm: ${error.message}` })
     }
   },
+
+  // Xóa sản phẩm
+async deleteProduct(req, res) {
+  const { id } = req.params;
+
+  try {
+    const product = await Product.findByPk(id);
+    if (!product) {
+      return res.status(404).json({ message: "Sản phẩm không tồn tại" });
+    }
+
+    // 1️⃣ Xóa dữ liệu phụ thuộc theo thứ tự
+    // Xóa hình ảnh (phụ thuộc product_detail)
+    await ProductImage.destroy({
+      where: {
+        product_detail_id: {
+          [Op.in]: Sequelize.literal(`(SELECT product_detail_id FROM product_detail WHERE product_id = ${id})`)
+        }
+      }
+    });
+
+    // Xóa chi tiết sản phẩm
+    await ProductDetail.destroy({ where: { product_id: id } });
+
+
+    // Cuối cùng: Xóa sản phẩm
+    await product.destroy();
+
+    res.status(200).json({ message: "Xóa sản phẩm thành công" });
+  } catch (error) {
+    console.error("Lỗi khi xóa sản phẩm:", error);
+    res.status(500).json({ message: `Lỗi khi xóa sản phẩm: ${error.message}` });
+  }
+}
+
 }
 
 module.exports = productController

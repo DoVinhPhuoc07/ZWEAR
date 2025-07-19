@@ -12,6 +12,8 @@ const router = require('./favoriteRoutes.js');
 const voucherRoutes = require('./voucherRoutes');
 const newsRoutes = require('./newsRoutes');
 const routes = require('express').Router();
+const bannerRoutes = require('./bannerRoutes');
+const supportRoutes = require('./supportRoutes');
 
 routes.use('/auth', authRoutes);
 routes.use('/user', userRoutes);
@@ -26,8 +28,8 @@ routes.use('/payment', paymentRoutes);
 routes.use('/favorite', router);
 routes.use('/vouchers', voucherRoutes); 
 routes.use('/news', newsRoutes);
-
-
+routes.use('/banner', bannerRoutes);
+routes.use('/support', supportRoutes);
 
 
 module.exports = routes;

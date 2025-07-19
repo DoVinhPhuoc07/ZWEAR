@@ -6,6 +6,7 @@ import Product from "../ui/Product"
 import { FaArrowLeft, FaArrowRight, FaFilter, FaSearch, FaList, FaTh } from "react-icons/fa"
 import Loading from "../ui/Loading"
 import { API_URL } from "../../../../configs/varibles"
+import { Link } from "react-router-dom"
 
 // Tách FilterSection ra ngoài component chính
 const FilterSection = ({
@@ -306,7 +307,9 @@ const Products = () => {
                         animation: "fadeInUp 0.6s ease-out forwards",
                       }}
                     >
-                      <Product shopItems={product} />
+                      <Link to={`/product/${product.product_id}`} state={{ fromList: true }}>
+                        <Product shopItems={product} />
+                      </Link>
                     </div>
                   ))}
                 </div>
