@@ -6,6 +6,7 @@ const { Sequelize, Op } = require('sequelize');
 const orderController = {
     async createOrder(req, res) {
         console.log('--- [START] Create Order ---');
+        console.log("==> [POST /orders] req.body:", req.body); // Log dữ liệu FE gửi lên
 
         const { id: user_id } = req.user; // Lấy user_id từ token hoặc middleware
         console.log('User ID from token:', user_id);
@@ -76,12 +77,8 @@ const orderController = {
                 order: newOrder,
             });
         } catch (error) {
-            console.error('Error occurred during order creation:', error.message);
-
-            res.status(500).json({
-                message: 'Đã có lỗi xảy ra khi tạo đơn hàng.',
-                error: error.message,
-            });
+            console.error("==> [POST /orders] ERROR:", error); // Log lỗi chi tiết
+            res.status(500).json({ message: "Lỗi tạo đơn hàng", error: error.message });
         }
 
         console.log('--- [END] Create Order ---');
@@ -160,67 +157,92 @@ const orderController = {
             console.error('Lỗi khi gửi email:', error);
         }
     },
-    async cancelOrder(req, res) {
-        const { id } = req.params;
 
-        try {
-            const order = await Order.findByPk(id, {
-                include: [{
-                    model: User, as: 'user'
-                }]
-            })
+  async cancelOrder(req, res) {
+    const { id } = req.params
+    try {
+      const order = await Order.findByPk(id, {
+        include: [{ model: User, as: "user" }],
+      })
 
-            if (!order) {
-                return res.status(404).json({ message: 'Đơn hàng không tồn tại.' });
-            }
+      if (!order) {
+        return res.status(404).json({ message: "Đơn hàng không tồn tại." })
+      }
 
-            if (order.order_status !== 'Chờ xử lý') {
-                return res.status(400).json({ message: 'Chỉ có thể hủy đơn hàng ở trạng thái "Chờ xử lý".' });
-            }
+      if (order.order_status !== "Chờ xử lý") {
+        return res.status(400).json({ message: 'Chỉ có thể hủy đơn hàng ở trạng thái "Chờ xử lý".' })
+      }
 
-            order.order_status = 'Đã hủy bởi cửa hàng';
-            await order.save();
-            const userEmail = order.user.email;
-            const orderId = order.orders_id;
+      order.order_status = "Đã hủy bởi cửa hàng"
+      await order.save()
 
-            const transporter = nodemailer.createTransport({
-                service: 'gmail',
-                auth: {
-                    user: process.env.EMAIL_USER,
-                    pass: process.env.EMAIL_PASS
-                }
-            });
+      const userEmail = order.user.email
+      const orderId = order.orders_id
 
-            const mailOptions = {
-                from: process.env.EMAIL_USER,
-                to: userEmail,
-                subject: `Thông báo hủy đơn hàng #${orderId}`,
-                html: `<div style="font-family: Arial, sans-serif; line-height: 1.5; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 5px;">
-                        <h2 style="color: #e74c3c; text-align: center;">Thông báo hủy đơn hàng</h2>
-                        <p>Đơn hàng <strong>#${orderId}</strong> của bạn đã bị hủy. Chúng tôi rất tiếc về sự bất tiện này.</p>
-                        <p>Nếu bạn có bất kỳ thắc mắc nào, vui lòng liên hệ với chúng tôi qua hotline: <span style="font-size: 16px; font-weight: bold;">028 3456 7894</span></p>
-                        <p>Trân trọng,</p>
-                        <p>Đội ngũ hỗ trợ khách hàng Fashionverse</p>
-                       </div>`,
-            };
+      const transporter = nodemailer.createTransport({
+        service: "gmail",
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASS,
+        },
+      })
 
+      const mailOptions = {
+        from: process.env.EMAIL_USER,
+        to: userEmail,
+        subject: `Thông báo hủy đơn hàng #${orderId}`,
+        html: `
+                    <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+                        <div style="background-color: #f8f8f8; padding: 25px; text-align: center; border-bottom: 1px solid #e0e0e0;">
+                            <img src="https://via.placeholder.com/60x60/FF6B6B/FFFFFF?text=X" alt="Cancel Icon" style="width: 60px; height: 60px; margin-bottom: 15px; border-radius: 50%;">
+                            <h2 style="margin: 0; font-size: 28px; color: #e74c3c;">Đơn Hàng Đã Bị Hủy</h2>
+                            <p style="margin: 5px 0 0; font-size: 16px; color: #666;">Thông báo về đơn hàng của bạn</p>
+                        </div>
+                        <div style="padding: 30px;">
+                            <p style="font-size: 18px; margin-bottom: 20px;">Xin chào ${order.user.name || "Quý khách"},</p>
+                            <p style="font-size: 16px; margin-bottom: 20px;">Chúng tôi rất tiếc phải thông báo rằng đơn hàng <strong>#${orderId}</strong> của bạn đã bị hủy bởi cửa hàng.</p>
+                            
+                            <div style="background-color: #fff0f0; border-left: 4px solid #e74c3c; padding: 15px; margin-bottom: 25px; border-radius: 6px;">
+                                <p style="margin: 0; font-size: 15px; color: #c0392b;"><strong>Lý do hủy:</strong> Đơn hàng không còn ở trạng thái "Chờ xử lý" hoặc có vấn đề về tồn kho.</p>
+                            </div>
 
-            transporter.sendMail(mailOptions, (error) => {
-                if (error) {
-                    console.error("Lỗi khi gửi email:", error);
-                    return res.status(500).json({ message: 'Không thể gửi email xác nhận' });
-                } else {
-                    console.log("Email đã được gửi thành công:");
-                    return res.status(201).json({ message: 'Hủy đơn thành công' });
-                }
-            });
+                            <p style="font-size: 16px; margin-bottom: 20px;">Chúng tôi xin lỗi vì sự bất tiện này. Nếu bạn có bất kỳ thắc mắc nào hoặc muốn đặt lại đơn hàng, vui lòng liên hệ với chúng tôi.</p>
+                            
+                            <div style="text-align: center; margin-top: 30px;">
+                                <a href="tel:02834567894" style="display: inline-block; background-color: #6b46c1; color: #ffffff; padding: 12px 25px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px; transition: background-color 0.3s ease;">
+                                    Liên Hệ Hỗ Trợ
+                                </a>
+                            </div>
+                            <p style="text-align: center; font-size: 14px; color: #888; margin-top: 20px;">Hotline: <span style="font-weight: bold; color: #6b46c1;">028 3456 7894</span></p>
+                        </div>
+                        <div style="background-color: #f8f8f8; padding: 20px; text-align: center; font-size: 13px; color: #777; border-top: 1px solid #e0e0e0; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                            <p style="margin: 0;">Trân trọng,</p>
+                            <p style="margin: 5px 0 0;">Đội ngũ hỗ trợ khách hàng Fashionverse</p>
+                            <p style="margin: 15px 0 0; font-size: 11px; color: #aaa;">Đây là email tự động, vui lòng không trả lời trực tiếp.</p>
+                            <p style="margin: 5px 0 0; font-size: 11px; color: #aaa;">&copy; ${new Date().getFullYear()} Fashionverse. Mọi quyền được bảo lưu.</p>
+                        </div>
+                    </div>
+                `,
+      }
 
-            return res.status(200).json({ message: 'Đơn hàng đã được hủy thành công.' });
-        } catch (error) {
-            console.error('Lỗi khi hủy đơn hàng:', error.message);
-            return res.status(500).json({ message: 'Đã xảy ra lỗi khi hủy đơn hàng.' });
+      transporter.sendMail(mailOptions, (error) => {
+        if (error) {
+          console.error("Lỗi khi gửi email:", error)
+          // Không trả về lỗi 500 ở đây để không chặn phản hồi chính
+          // return res.status(500).json({ message: 'Không thể gửi email xác nhận' });
+        } else {
+          console.log("Email đã được gửi thành công:")
         }
-    },
+      })
+
+      return res.status(200).json({ message: "Đơn hàng đã được hủy thành công." })
+    } catch (error) {
+      console.error("Lỗi khi hủy đơn hàng:", error.message)
+      return res.status(500).json({ message: "Đã xảy ra lỗi khi hủy đơn hàng." })
+    }
+  },
+
+
     async cancelOrder_User(req, res) {
         const { id } = req.params;
 

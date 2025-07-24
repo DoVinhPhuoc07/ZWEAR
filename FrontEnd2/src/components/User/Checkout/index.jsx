@@ -28,6 +28,7 @@ import {
   faExclamationTriangle,
 } from "@fortawesome/free-solid-svg-icons"
 import { toast, Toaster } from "react-hot-toast"
+import { loadStripe } from "@stripe/stripe-js"
 
 // Confirmation Modal Component
 const ConfirmationModal = ({ isOpen, onClose, onConfirm, orderData, isSubmitting }) => {
@@ -149,6 +150,9 @@ const ConfirmationModal = ({ isOpen, onClose, onConfirm, orderData, isSubmitting
   )
 }
 
+// Sử dụng key Stripe từ biến môi trường FE
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY)
+
 const Checkout = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
@@ -170,7 +174,7 @@ const Checkout = () => {
     address: "",
     city: "",
     notes: "",
-    paymentMethod: "cash",
+    paymentMethod: "stripe", // hoặc "stripe"
   })
 
   const [orderSuccess, setOrderSuccess] = useState(false)
@@ -320,8 +324,8 @@ const Checkout = () => {
   const handleConfirmOrder = async () => {
     setIsSubmitting(true)
 
-    if (formData.paymentMethod === "VNPAY") {
-      await handleVNPAYPayment()
+    if (formData.paymentMethod === "stripe") {
+      await handleStripePayment()
       return
     }
 
@@ -345,8 +349,6 @@ const Checkout = () => {
       const response = await axios.post(`${API_URL}/orders`, orderData, {
         withCredentials: true,
       })
-
-      console.log("Order Response:", response.data)
 
       setOrderSuccess(true)
       setErrorMessage("")
@@ -381,38 +383,35 @@ const Checkout = () => {
     }
   }
 
-  const handleVNPAYPayment = async () => {
+  // Thêm hàm thanh toán Stripe
+  const handleStripePayment = async () => {
     try {
-      const code = generateRandomCode()
-      const orderData = {
-        total_price: total,
-        code: code,
-        shipping_address: formData.address,
-        payment_method: formData.paymentMethod,
-        city_id: selectedCityId,
-        order_details: cartItems.map((item) => ({
-          product_detail_id: item.product_detail_id,
-          quantity: item.quantity,
-          total_amount: item.price * item.quantity,
-        })),
-        order_status: "Chờ xử lý",
-      }
+      // Lưu thông tin cần thiết vào localStorage
+      localStorage.setItem("checkoutFormData", JSON.stringify(formData))
+      localStorage.setItem("selectedCityId", selectedCityId)
+      localStorage.setItem("cartItems", JSON.stringify(cartItems))
+      localStorage.setItem("totalPrice", total)
+      localStorage.setItem("discount", discount)
+      localStorage.setItem("shippingFee", shippingFee)
 
-      const orderResponse = await axios.post(`${API_URL}/orders`, orderData, {
-        withCredentials: true,
+      // Chuẩn bị dữ liệu cho Stripe
+      const items = cartItems.map((item) => ({
+        name: item.product_name,
+        amount: item.price,
+        quantity: item.quantity,
+      }))
+
+      const paymentResponse = await axios.post(`${API_URL}/payment/create-checkout-session`, {
+        items,
+        successUrl: window.location.origin + "/successpage",
+        cancelUrl: window.location.origin + "/failurepage",
       })
 
-      console.log("Order created successfully:", orderResponse.data)
-
-      const paymentResponse = await axios.post(`${API_URL}/payment/create_payment_url`, orderData, {
-        withCredentials: true,
-      })
-
-      const redirectUrl = paymentResponse.data.redirectUrl
-      window.location.href = redirectUrl
+      const stripe = await stripePromise
+      window.location.href = paymentResponse.data.url
     } catch (error) {
-      console.error("Error creating order or payment URL:", error)
-      setErrorMessage("Có lỗi xảy ra khi thực hiện thanh toán qua VNPAY.")
+      console.error("Error tạo session Stripe:", error)
+      setErrorMessage("Có lỗi xảy ra khi thực hiện thanh toán qua Stripe.")
     } finally {
       setIsSubmitting(false)
       setShowConfirmModal(false)
@@ -652,8 +651,8 @@ const Checkout = () => {
                     <input
                       type="radio"
                       name="paymentMethod"
-                      value="VNPAY"
-                      checked={formData.paymentMethod === "VNPAY"}
+                      value="stripe"
+                      checked={formData.paymentMethod === "stripe"}
                       onChange={handleChange}
                       className="w-5 h-5 text-blue-600"
                     />
@@ -662,8 +661,8 @@ const Checkout = () => {
                         <FontAwesomeIcon icon={faShield} className="text-blue-600 text-xl" />
                       </div>
                       <div>
-                        <span className="font-semibold text-gray-900">Thanh toán qua VNPAY</span>
-                        <p className="text-sm text-gray-500">Thanh toán trực tuyến an toàn</p>
+                        <span className="font-semibold text-gray-900">Thanh toán qua Stripe</span>
+                        <p className="text-sm text-gray-500">Thanh toán online an toàn bằng thẻ quốc tế</p>
                       </div>
                     </div>
                   </label>

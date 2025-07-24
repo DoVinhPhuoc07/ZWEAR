@@ -47,12 +47,12 @@ function OrderList() {
           order.orders_id === orderId ? { ...order, order_status: updatedOrder.order_status } : order,
         ),
       )
-      alert("Đơn hàng đã được xác nhận!")
+      // alert("Đơn hàng đã được xác nhận!")
       setShowConfirmModal(false)
       setConfirmAction(null)
     } catch (error) {
       console.error("Lỗi khi xác nhận đơn hàng:", error)
-      alert("Không thể xác nhận đơn hàng. Vui lòng thử lại.")
+      // alert("Không thể xác nhận đơn hàng. Vui lòng thử lại.")
     }
   }
 
@@ -62,7 +62,7 @@ function OrderList() {
         method: "PUT",
       })
       if (!response.ok) throw new Error("Không thể hủy đơn hàng")
-      alert("Đơn hàng đã được hủy thành công!")
+      // alert("Đơn hàng đã được hủy thành công!")
       fetchOrders()
       setShowConfirmModal(false)
       setConfirmAction(null)
@@ -73,7 +73,7 @@ function OrderList() {
 
   const handleConfirmAction = (order, action) => {
     if (action === "cancel" && order.order_status !== "Chờ xử lý") {
-      alert('Chỉ có thể hủy đơn hàng ở trạng thái "Chờ xử lý".')
+      // alert('Chỉ có thể hủy đơn hàng ở trạng thái "Chờ xử lý".')
       return
     }
     setConfirmAction({ order, action })
@@ -702,9 +702,11 @@ function OrderList() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="text-sm text-gray-900">
-                        {order.payment_date
-                          ? new Date(order.payment_date).toLocaleDateString("vi-VN")
-                          : "Chưa thanh toán"}
+                        {order.payment_method === "stripe"
+                          ? "Đã thanh toán"
+                          : (order.payment_date
+                              ? new Date(order.payment_date).toLocaleDateString("vi-VN")
+                              : "Chưa thanh toán")}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

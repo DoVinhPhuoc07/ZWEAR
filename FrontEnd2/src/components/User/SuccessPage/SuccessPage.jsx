@@ -1,8 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Link } from "react-router-dom"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
+import { useDispatch } from "react-redux"
+import axios from "axios"
+import { API_URL } from "../../../../configs/varibles"
+import { clearSelectedItems } from "../../../../redux/slices/orderslice"
 import {
   faCheckCircle,
   faShoppingBag,
@@ -13,10 +15,13 @@ import {
   faGift,
   faArrowRight,
 } from "@fortawesome/free-solid-svg-icons"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
+import { Link } from "react-router-dom"
 
 const SuccessPage = () => {
   const [showConfetti, setShowConfetti] = useState(true)
   const [animationStep, setAnimationStep] = useState(0)
+  const dispatch = useDispatch()
 
   useEffect(() => {
     // Animation sequence
@@ -32,6 +37,60 @@ const SuccessPage = () => {
       clearTimeout(timer4)
     }
   }, [])
+
+  // Xử lý Stripe: tạo đơn và xóa giỏ hàng trên DB khi thanh toán thành công
+  useEffect(() => {
+    const formData = JSON.parse(localStorage.getItem("checkoutFormData"))
+    const selectedCityId = localStorage.getItem("selectedCityId")
+    const cartItems = JSON.parse(localStorage.getItem("cartItems"))
+    const totalPrice = Number(localStorage.getItem("totalPrice"))
+    const discount = Number(localStorage.getItem("discount"))
+    const shippingFee = Number(localStorage.getItem("shippingFee"))
+
+    if (formData && cartItems && cartItems.length > 0) {
+      const code = "F" + Math.floor(Math.random() * 1000000)
+      const orderData = {
+        total_price: totalPrice,
+        code: code,
+        payment_method: "stripe",
+        shipping_address: formData.address,
+        order_status: "Chờ xử lý", // Sửa lại cho đúng ENUM DB
+        order_details: cartItems.map((item) => ({
+          product_detail_id: item.product_detail_id,
+          quantity: item.quantity,
+          payment_date: new Date(),
+          total_amount: item.price * item.quantity,
+        })),
+        city_id: Number(selectedCityId),
+        discount,
+        shipping_fee: shippingFee,
+      }
+
+      axios.post(`${API_URL}/orders`, orderData, { withCredentials: true })
+        .then(() => {
+          // XÓA GIỎ HÀNG TRÊN DB
+          return Promise.all(
+            cartItems.map((item) =>
+              axios.delete(`${API_URL}/cart/${item.product_detail_id}`, { withCredentials: true }),
+            ),
+          )
+        })
+        .then(() => {
+          dispatch(clearSelectedItems())
+          // Xóa localStorage để tránh tạo lại đơn khi reload
+          localStorage.removeItem("checkoutFormData")
+          localStorage.removeItem("selectedCityId")
+          localStorage.removeItem("cartItems")
+          localStorage.removeItem("totalPrice")
+          localStorage.removeItem("discount")
+          localStorage.removeItem("shippingFee")
+        })
+        .catch((err) => {
+          // Nếu lỗi, có thể chuyển hướng về trang lỗi hoặc thông báo
+          console.error("Lỗi tạo đơn/xóa giỏ hàng sau Stripe:", err)
+        })
+    }
+  }, [dispatch])
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 relative overflow-hidden">
@@ -212,7 +271,7 @@ const SuccessPage = () => {
       <div className="absolute bottom-1/3 right-1/4 w-14 h-14 bg-green-200 rounded-full opacity-20 animate-pulse delay-500"></div>
 
       {/* Custom Styles */}
-      <style jsx>{`
+      <style>{`
         @keyframes float {
           0%,
           100% {
