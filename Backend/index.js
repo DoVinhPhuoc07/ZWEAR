@@ -11,8 +11,8 @@ const app = express();
 app.use(bodyParser.json());
 
 app.use(cors({
-    origin: ['http://localhost:5173'], // Array of allowed origins
-    credentials: true, // Allow credentials
+        origin: ['http://localhost:5173', 'https://zwear.site'],
+    credentials: true, 
 }));
 
 app.set('views', path.join(__dirname, 'views'));

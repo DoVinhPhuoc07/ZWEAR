@@ -137,6 +137,7 @@ function NewCategories() {
                   <option value="2">Quần (Quần jean, Quần tây, Quần short...)</option>
                   <option value="3">Phụ kiện (Túi xách, Mũ, Kính...)</option>
                   <option value="4">Giày (Giày thể thao, Giày tây, Sandal...)</option>
+                   <option value="5">Đồ bộ  (Giày thể thao, Giày tây, Sandal...)</option>
                 </select>
                 {formik.touched.category_parent_id && formik.errors.category_parent_id && (
                   <div className="flex items-center gap-2 text-red-600 text-sm mt-2">

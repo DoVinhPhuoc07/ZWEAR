@@ -4,6 +4,7 @@ const { User } = require('../models');
 const nodemailer = require('nodemailer');
 const crypto = require("crypto");
 const { z } = require("zod");
+const FRONTEND_URL = process.env.FRONTEND_URL
 
 const registerSchema = z.object({
     email: z.string().email("Email không hợp lệ"),
@@ -80,7 +81,7 @@ const authController = {
                 }
             });
 
-            const confirmUrl = `http://localhost:5173/confirm-account?email=${email}&token=${confirmationToken}`;
+            const confirmUrl = `${FRONTEND_URL}/confirm-account?email=${email}&token=${confirmationToken}`;
             const mailOptions = {
                 from: process.env.EMAIL_USER,
                 to: email,
@@ -393,7 +394,7 @@ const authController = {
                                 
                                 <!-- Button -->
                                 <div style="text-align: center; margin: 40px 0;">
-                                    <a href="http://localhost:5173/reset-password?email=${email}&token=${resetToken}" 
+                                    <a href="${FRONTEND_URL}/reset-password?email=${email}&token=${resetToken}" 
                                        style="display: inline-block; background: linear-gradient(135deg, #0F3460 0%, #16537e 100%); 
                                               color: white; text-decoration: none; padding: 16px 32px; border-radius: 8px; 
                                               font-weight: 600; font-size: 16px; box-shadow: 0 4px 15px rgba(15, 52, 96, 0.4);
@@ -408,7 +409,7 @@ const authController = {
                                         Nếu nút không hoạt động, hãy sao chép và dán liên kết sau vào trình duyệt:
                                     </p>
                                     <p style="color: #0F3460; font-size: 14px; word-break: break-all; margin: 0;">
-                                        http://localhost:5173/reset-password?email=${email}&token=${resetToken}
+                                        ${FRONTEND_URL}/reset-password?email=${email}&token=${resetToken}
                                     </p>
                                 </div>
                                 

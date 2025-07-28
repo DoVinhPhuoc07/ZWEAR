@@ -5,7 +5,6 @@ import { useState, useEffect } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faCartPlus, faHeart, faEye, faShoppingBag } from "@fortawesome/free-solid-svg-icons"
-import { toast } from "react-toastify"
 import "react-toastify/dist/ReactToastify.css"
 import { API_URL } from "../../../../configs/varibles"
 
@@ -23,7 +22,6 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
         .split("; ")
         .find((row) => row.startsWith("token="))
         ?.split("=")[1]
-
       if (!token) return
       const payload = JSON.parse(atob(token.split(".")[1]))
       const user_id = payload.id
@@ -35,7 +33,6 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
         console.error("Error checking favorite status:", error)
       }
     }
-
     checkFavoriteStatus()
   }, [navigate, product_id])
 
@@ -44,17 +41,13 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
       .split("; ")
       .find((row) => row.startsWith("token="))
       ?.split("=")[1]
-
     if (!token) return
-
     const payload = JSON.parse(atob(token.split(".")[1]))
     const user_id = payload.id
-
     if (!user_id) {
       alert("Không tìm thấy thông tin người dùng!")
       return
     }
-
     try {
       if (isFavorite) {
         await axios.delete(`${API_URL}/favorite/${product_id}`, {
@@ -83,17 +76,14 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
       navigate("/login")
       return
     }
-
     try {
       const productDetailResponse = await axios.get(`${API_URL}/product/${product_id}`, { withCredentials: true })
       const productDetail = productDetailResponse.data.detail[0]
       const product = productDetailResponse.data
-
       if (productDetail?.is_primary !== true) {
         // toast.error("Sản phẩm này không phải là sản phẩm chính. Không thể thêm vào giỏ hàng.", { autoClose: 500 })
         return
       }
-
       const newItem = {
         product_detail_id: productDetail.product_detail_id,
         quantity: 1,
@@ -103,9 +93,7 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
         price: product.price,
         product_name: product.product_name,
       }
-
       const response = await axios.post(`${API_URL}/cart/add`, { newItem }, { withCredentials: true })
-
       if (response.status === 200) {
         if (action === "buyNow") {
           localStorage.setItem("selectedItems", JSON.stringify([newItem]))
@@ -127,8 +115,7 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
   if (variant === "compact") {
     return (
       <div
-        className="group relative bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 w-full"
-        style={{ height: "400px" }} // Fixed height
+        className="group relative bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 w-full h-[350px]" // Adjusted height
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -146,29 +133,26 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
           >
             <FontAwesomeIcon
               icon={faHeart}
-              className={`text-sm transition-all duration-300 ${
-                isFavorite ? "text-red-500" : "text-gray-400 hover:text-red-400"
-              }`}
+              className={`text-sm transition-all duration-300 ${isFavorite ? "text-red-500" : "text-gray-400 hover:text-red-400"}`}
             />
           </button>
         </div>
-
         {/* Image - Fixed height */}
         <div
-          className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100"
-          style={{ height: "220px" }}
+          className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 h-[220px]" // Removed flex, items-center, justify-center, p-2 here
         >
-          <Link to={`/product/${product_id}`} className="block h-full">
+          <Link to={`/product/${product_id}`} className="block h-full w-full">
+            {" "}
+            {/* Removed flex, items-center, justify-center from Link */}
             <img
-              src={imageUrl || "/placeholder.svg"}
+              src={imageUrl || "/placeholder.svg?height=220&width=200&text=Product Image"} // Updated placeholder text
               alt={product_name}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" // Changed object-contain to object-cover, removed rounded-lg and shadow-sm from img
               onError={(e) => {
-                e.target.src = "/placeholder.svg?height=220&width=200"
+                e.currentTarget.src = "/placeholder.svg?height=220&width=200&text=Error Loading Image" // Updated onError placeholder text
               }}
             />
           </Link>
-
           {/* Quick Actions */}
           <div
             className={`absolute inset-0 bg-black/30 flex items-center justify-center gap-2 transition-all duration-300 ${
@@ -189,9 +173,8 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
             </button>
           </div>
         </div>
-
-        {/* Content - Fixed layout with proper spacing */}
-        <div className="p-3 flex flex-col" style={{ height: "180px" }}>
+        {/* Content - Adjusted layout after removing button */}
+        <div className="p-3 flex flex-col flex-grow">
           {/* Name - Fixed height */}
           <Link to={`/product/${product_id}`}>
             <h3
@@ -207,7 +190,6 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
               {product_name}
             </h3>
           </Link>
-
           {/* Price - Fixed height */}
           <div className="flex items-center gap-2 mb-3" style={{ height: "32px" }}>
             {price_promotion > 0 ? (
@@ -219,18 +201,6 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
               <span className="text-lg font-bold text-gray-900">{price.toLocaleString("vi-VN")}đ</span>
             )}
           </div>
-
-          {/* Button - Fixed at bottom */}
-          <div className="mt-auto">
-            <button
-              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-3 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 text-sm flex items-center justify-center"
-              style={{ height: "48px" }}
-              onClick={() => handleProductAction("addToCart")}
-            >
-              <FontAwesomeIcon icon={faCartPlus} className="mr-2 text-sm" />
-              Thêm vào giỏ
-            </button>
-          </div>
         </div>
       </div>
     )
@@ -239,8 +209,7 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
   // Default variant - Fixed layout
   return (
     <div
-      className="group relative bg-white border border-gray-100 rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 hover:border-blue-200 w-full"
-      style={{ height: "480px" }} // Fixed height
+      className="group relative bg-white border border-gray-100 rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 hover:border-blue-200 w-full h-[420px]" // Adjusted height
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -250,7 +219,6 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
           -{discountPercentage}%
         </div>
       )}
-
       {/* Favorite Button */}
       <button
         className="absolute top-3 right-3 z-20 bg-white/90 backdrop-blur-sm hover:bg-white p-2.5 rounded-full shadow-lg hover:scale-110 transition-all duration-300 group/fav"
@@ -259,27 +227,26 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
       >
         <FontAwesomeIcon
           icon={faHeart}
-          className={`text-base transition-all duration-300 ${
-            isFavorite ? "text-red-500 scale-110" : "text-gray-400 group-hover/fav:text-red-400"
-          }`}
+          className={`text-base transition-all duration-300 ${isFavorite ? "text-red-500 scale-110" : "text-gray-400 group-hover/fav:text-red-400"}`}
         />
       </button>
-
       {/* Product Image Container - Fixed Height */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100" style={{ height: "280px" }}>
-        <Link to={`/product/${product_id}`} className="block h-full">
-          <div className="h-full flex items-center justify-center p-4">
-            <img
-              src={imageUrl || "/placeholder.svg"}
-              alt={product_name}
-              className="w-full h-full object-cover rounded-xl shadow-md transition-transform duration-700 group-hover:scale-110"
-              onError={(e) => {
-                e.target.src = "/placeholder.svg?height=280&width=240"
-              }}
-            />
-          </div>
+      <div
+        className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 h-[280px]" // Removed flex, items-center, justify-center, p-4 here
+      >
+        <Link to={`/product/${product_id}`} className="block h-full w-full">
+          {" "}
+          {/* Removed flex, items-center, justify-center from Link */}
+          {/* Removed the inner div with p-4 */}
+          <img
+            src={imageUrl || "/placeholder.svg?height=280&width=240&text=Product Image"} // Updated placeholder text
+            alt={product_name}
+            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" // Changed object-contain to object-cover, removed rounded-xl and shadow-md from img
+            onError={(e) => {
+              e.currentTarget.src = "/placeholder.svg?height=280&width=240&text=Error Loading Image" // Updated onError placeholder text
+            }}
+          />
         </Link>
-
         {/* Overlay Actions */}
         <div
           className={`absolute inset-0 bg-black/40 flex items-center justify-center gap-3 transition-all duration-300 ${
@@ -302,9 +269,8 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
           </button>
         </div>
       </div>
-
-      {/* Product Info - Fixed layout with proper spacing */}
-      <div className="p-4 flex flex-col" style={{ height: "200px" }}>
+      {/* Product Info - Adjusted layout after removing button */}
+      <div className="p-4 flex flex-col flex-grow">
         {/* Product Name - Fixed Height */}
         <Link to={`/product/${product_id}`}>
           <h3
@@ -321,7 +287,6 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
             {product_name}
           </h3>
         </Link>
-
         {/* Price - Fixed height */}
         <div className="flex items-center gap-2 mb-4" style={{ height: "40px" }}>
           {price_promotion > 0 ? (
@@ -332,18 +297,6 @@ export default function ProductCardFixed({ shopItems = {}, onRemoveFavorite, var
           ) : (
             <span className="text-2xl font-bold text-gray-900">{price.toLocaleString("vi-VN")}đ</span>
           )}
-        </div>
-
-        {/* Add to Cart Button - Fixed at bottom */}
-        <div className="mt-auto">
-          <button
-            className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-4 rounded-xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 active:scale-95 text-base flex items-center justify-center"
-            style={{ height: "56px" }}
-            onClick={() => handleProductAction("addToCart")}
-          >
-            <FontAwesomeIcon icon={faCartPlus} className="mr-2 text-base" />
-            Thêm vào giỏ hàng
-          </button>
         </div>
       </div>
     </div>

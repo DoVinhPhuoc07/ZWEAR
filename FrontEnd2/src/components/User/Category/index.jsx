@@ -6,7 +6,7 @@ import { useState, useEffect } from "react"
 import axios from "axios"
 import { API_URL } from "../../../../configs/varibles"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faSort, faTh, faList, faSearch } from "@fortawesome/free-solid-svg-icons"
+import { faSort, faTh, faList, faSearch, faChevronLeft, faChevronRight } from "@fortawesome/free-solid-svg-icons" // Import new icons
 
 export default function CategoryParent() {
   const { id } = useParams()
@@ -17,6 +17,10 @@ export default function CategoryParent() {
   const [viewMode, setViewMode] = useState("grid")
   const [searchTerm, setSearchTerm] = useState("")
   const [priceRange, setPriceRange] = useState({ min: 0, max: 10000000 })
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1)
+  const productsPerPage = 16 // Display 16 products per page
 
   const getCategoryInfo = (parentId) => {
     const categories = {
@@ -45,7 +49,14 @@ export default function CategoryParent() {
         gradient: "from-orange-600 via-amber-600 to-yellow-600",
       },
     }
-    return categories[parentId] || { name: "Khác", description: "Sản phẩm khác", icon: "🛍️",gradient: "from-pink-600 via-rose-600 to-orange-600", }
+    return (
+      categories[parentId] || {
+        name: "Khác",
+        description: "Sản phẩm khác",
+        icon: "🛍️",
+        gradient: "from-pink-600 via-rose-600 to-orange-600",
+      }
+    )
   }
 
   const categoryInfo = getCategoryInfo(id)
@@ -56,14 +67,13 @@ export default function CategoryParent() {
         const response = await axios.get(`${API_URL}/product/parent/${id}`)
         const visibleProducts = response.data.filter((product) => !product.is_hidden)
         setProducts(visibleProducts)
-        setFilteredProducts(visibleProducts)
+        // No need to set filteredProducts here, it will be handled by the next useEffect
       } catch (error) {
         console.error("Error fetching products:", error)
       } finally {
         setLoading(false)
       }
     }
-
     fetchData()
   }, [id])
 
@@ -88,9 +98,23 @@ export default function CategoryParent() {
           return b.product_id - a.product_id
       }
     })
-
     setFilteredProducts(filtered)
+    setCurrentPage(1) // Reset to first page on filter/sort change
   }, [products, searchTerm, priceRange, sortBy])
+
+  // Get current products for pagination
+  const indexOfLastProduct = currentPage * productsPerPage
+  const indexOfFirstProduct = indexOfLastProduct - productsPerPage
+  const currentProducts = filteredProducts.slice(indexOfFirstProduct, indexOfLastProduct)
+
+  // Calculate total pages
+  const totalPages = Math.ceil(filteredProducts.length / productsPerPage)
+
+  // Change page
+  const paginate = (pageNumber) => {
+    setCurrentPage(pageNumber)
+    window.scrollTo({ top: 0, behavior: "smooth" }) // Scroll to top on page change
+  }
 
   if (loading) {
     return (
@@ -146,7 +170,6 @@ export default function CategoryParent() {
           </div>
         </div>
       </div>
-
       <div className="container mx-auto px-4 py-8">
         {/* Filters & Controls */}
         <div className="bg-white rounded-3xl shadow-xl p-6 mb-8">
@@ -167,7 +190,6 @@ export default function CategoryParent() {
                 />
               </div>
             </div>
-
             {/* Sort */}
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
@@ -183,7 +205,6 @@ export default function CategoryParent() {
                   <option value="name">Tên A-Z</option>
                 </select>
               </div>
-
               {/* View Mode */}
               <div className="flex items-center gap-2">
                 <button
@@ -209,12 +230,15 @@ export default function CategoryParent() {
               </div>
             </div>
           </div>
-
           {/* Results Info */}
           <div className="mt-6 pt-6 border-t border-gray-200">
             <div className="flex justify-between items-center">
               <p className="text-gray-600">
-                Hiển thị <span className="font-semibold text-blue-600">{filteredProducts.length}</span> sản phẩm
+                Hiển thị{" "}
+                <span className="font-semibold text-blue-600">
+                  {indexOfFirstProduct + 1}-{Math.min(indexOfLastProduct, filteredProducts.length)}
+                </span>{" "}
+                trong tổng số <span className="font-semibold text-blue-600">{filteredProducts.length}</span> sản phẩm
                 {searchTerm && (
                   <span className="ml-1">
                     cho "<span className="font-semibold">{searchTerm}</span>"
@@ -232,9 +256,8 @@ export default function CategoryParent() {
             </div>
           </div>
         </div>
-
         {/* Products Grid */}
-        {filteredProducts.length === 0 ? (
+        {currentProducts.length === 0 ? (
           <div className="bg-white rounded-3xl shadow-xl p-12 text-center">
             <div className="text-gray-400 text-6xl mb-6">🔍</div>
             <h3 className="text-2xl font-bold text-gray-800 mb-4">Không tìm thấy sản phẩm</h3>
@@ -257,7 +280,7 @@ export default function CategoryParent() {
                 : "grid-cols-1 max-w-4xl mx-auto"
             }`}
           >
-            {filteredProducts.map((product, index) => (
+            {currentProducts.map((product, index) => (
               <div
                 key={product.product_id}
                 className="group transition-all duration-300 hover:-translate-y-2"
@@ -271,8 +294,38 @@ export default function CategoryParent() {
             ))}
           </div>
         )}
-      </div>
 
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex justify-center items-center gap-2 mt-8">
+            <button
+              onClick={() => paginate(currentPage - 1)}
+              disabled={currentPage === 1}
+              className="p-3 rounded-full bg-white shadow-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <FontAwesomeIcon icon={faChevronLeft} className="text-gray-600" />
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                onClick={() => paginate(page)}
+                className={`px-4 py-2 rounded-full font-semibold transition-all ${
+                  currentPage === page ? "bg-blue-600 text-white shadow-lg" : "bg-white text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              onClick={() => paginate(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              className="p-3 rounded-full bg-white shadow-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <FontAwesomeIcon icon={faChevronRight} className="text-gray-600" />
+            </button>
+          </div>
+        )}
+      </div>
       <style jsx>{`
         @keyframes fadeInUp {
           from {

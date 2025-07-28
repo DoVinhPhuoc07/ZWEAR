@@ -144,7 +144,6 @@ const productController = {
     }
   },
 
-  // Lấy danh sách sản phẩm phổ biến
   async getFeaturedProducts(req, res) {
     try {
       const products = await Product.findAll({
@@ -169,7 +168,6 @@ const productController = {
     }
   },
 
-  // Lấy danh sách sản phẩm mới
   async getNewProducts(req, res) {
     try {
       const products = await Product.findAll({
@@ -189,7 +187,7 @@ const productController = {
       })
       res.status(200).json(products)
     } catch (error) {
-      res.status(500).json({ message: `Lỗi khi lấy danh sách sản phẩm mới: ${error.message}` }) // Update error message
+      res.status(500).json({ message: `Lỗi khi lấy danh sách sản phẩm mới: ${error.message}` }) 
     }
   },
 
@@ -213,7 +211,6 @@ const productController = {
         ],
       })
 
-      // Sort theo phần trăm giảm giá giảm dần
       products = products.sort((a, b) => {
         const percentA =
           a.price > 0 && a.price_promotion > 0 ? Math.round(100 - (a.price_promotion / a.price) * 100) : 0

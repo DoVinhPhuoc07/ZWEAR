@@ -139,6 +139,22 @@ function CategoriesList() {
     return () => document.removeEventListener("click", handleClickOutside)
   }, [])
 
+  const getParentCategoryName = (parentId) => {
+    if (!parentId) return "Danh mục gốc"
+    switch (parentId) {
+      case 1:
+        return "Áo (Áo thun, Áo sơ mi, Áo khoác...)"
+      case 2:
+        return "Quần (Quần jean, Quần tây, Quần short...)"
+      case 3:
+        return "Phụ kiện (Túi xách, Mũ, Kính...)"
+      case 4:
+        return "Giày (Giày thể thao, Giày tây, Sandal...)"
+      default:
+        return `ID ${parentId}`
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 pl-64 p-8">
@@ -540,7 +556,7 @@ function CategoriesList() {
                       <span className="text-gray-900 font-medium">{category.category_name}</span>
                     </td>
                     <td className="px-6 py-4 text-left whitespace-nowrap">
-                      <span className="text-gray-900">{category.category_parent_id || "Danh mục gốc"}</span>
+                      <span className="text-gray-900">{getParentCategoryName(category.category_parent_id)}</span>
                     </td>
                     <td className="px-6 py-4 text-left whitespace-nowrap">
                       <span
