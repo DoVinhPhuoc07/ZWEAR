@@ -50,6 +50,8 @@ const Login = () => {
 
         if (payload.role === 0) {
           window.location.href = "/"
+        } else if (payload.role === 1) {
+          window.location.href = "/admin" // hoặc trang admin bạn muốn
         } else {
           setFieldError("general", "Tài khoản không tồn tại.")
         }

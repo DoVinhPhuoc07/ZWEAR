@@ -60,7 +60,7 @@ const RelateProduct = ({ categoryId, currentProductId }) => {
       }
       try {
         const response = await axios.get(`${API_URL}/product/category/${categoryId}`)
-        // ✅ SỬA: Lọc bỏ sản phẩm hiện tại dựa trên currentProductId
+        // SỬA: Lọc bỏ sản phẩm hiện tại dựa trên currentProductId
         const filteredItems = response.data.filter((item) => item.product_id !== Number(currentProductId))
         setShopItems(filteredItems)
       } catch (error) {
@@ -71,7 +71,7 @@ const RelateProduct = ({ categoryId, currentProductId }) => {
       }
     }
     fetchRelatedProducts()
-  }, [categoryId, currentProductId]) // ✅ SỬA: Thêm currentProductId vào dependency array
+  }, [categoryId, currentProductId]) // SỬA: Thêm currentProductId vào dependency array
 
   return (
     <section className="bg-white rounded-3xl shadow-xl p-8">

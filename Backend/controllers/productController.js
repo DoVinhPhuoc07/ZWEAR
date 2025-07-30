@@ -1,5 +1,5 @@
 // api thống kê
-const { Product, ProductDetail, Size, Color, ProductImage } = require("../models")
+const { Product, ProductDetail, Size, Color, ProductImage, OrdersDetail, Favorite, Review, CartDetail } = require("../models");
 const { Sequelize } = require("sequelize")
 const { Op } = require("sequelize")
 
@@ -478,31 +478,25 @@ const productController = {
   // Xóa sản phẩm
 async deleteProduct(req, res) {
   const { id } = req.params;
-
   try {
-    const product = await Product.findByPk(id);
-    if (!product) {
-      return res.status(404).json({ message: "Sản phẩm không tồn tại" });
+    // Lấy tất cả product_detail của sản phẩm này
+    const productDetails = await ProductDetail.findAll({ where: { product_id: id } });
+    const productDetailIds = productDetails.map(pd => pd.product_detail_id);
+
+    // Xóa các bảng liên quan nếu có productDetailIds
+    if (productDetailIds.length > 0) {
+      await OrdersDetail.destroy({ where: { product_detail_id: productDetailIds } });
+      await ProductImage.destroy({ where: { product_detail_id: productDetailIds } });
+      await Favorite.destroy({ where: { product_detail_id: productDetailIds } });
+      await Review.destroy({ where: { product_detail_id: productDetailIds } });
+      await CartDetail.destroy({ where: { product_detail_id: productDetailIds } });
+      await ProductDetail.destroy({ where: { product_id: id } });
     }
 
-    // 1️⃣ Xóa dữ liệu phụ thuộc theo thứ tự
-    // Xóa hình ảnh (phụ thuộc product_detail)
-    await ProductImage.destroy({
-      where: {
-        product_detail_id: {
-          [Op.in]: Sequelize.literal(`(SELECT product_detail_id FROM product_detail WHERE product_id = ${id})`)
-        }
-      }
-    });
+    // Xóa sản phẩm
+    await Product.destroy({ where: { id } });
 
-    // Xóa chi tiết sản phẩm
-    await ProductDetail.destroy({ where: { product_id: id } });
-
-
-    // Cuối cùng: Xóa sản phẩm
-    await product.destroy();
-
-    res.status(200).json({ message: "Xóa sản phẩm thành công" });
+    res.status(200).json({ message: "Đã xóa toàn bộ sản phẩm và dữ liệu liên quan!" });
   } catch (error) {
     console.error("Lỗi khi xóa sản phẩm:", error);
     res.status(500).json({ message: `Lỗi khi xóa sản phẩm: ${error.message}` });

@@ -19,7 +19,7 @@ const detailController = {
     },
     async updateProductDetail(req, res) {
         try {
-            const { id } = req.params; // Lấy ID chi tiết sản phẩm từ URL
+            const { id } = req.params;
             const {
                 size_id,
                 color_id,
@@ -29,15 +29,13 @@ const detailController = {
                 isHot,
                 is_primary,
                 is_hidden,
-            } = req.body; // Lấy dữ liệu từ body của yêu cầu
+            } = req.body; 
 
-            // Kiểm tra xem chi tiết sản phẩm có tồn tại không
             const productDetail = await ProductDetail.findByPk(id);
             if (!productDetail) {
                 return res.status(404).json({ message: 'Chi tiết sản phẩm không tồn tại' });
             }
 
-            // Cập nhật chi tiết sản phẩm
             await productDetail.update({
                 size_id,
                 color_id,
