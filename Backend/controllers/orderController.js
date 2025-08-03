@@ -6,9 +6,9 @@ const { Sequelize, Op } = require('sequelize');
 const orderController = {
     async createOrder(req, res) {
         console.log('--- [START] Create Order ---');
-        console.log("==> [POST /orders] req.body:", req.body); // Log dữ liệu FE gửi lên
+        console.log("==> [POST /orders] req.body:", req.body); 
 
-        const { id: user_id } = req.user; // Lấy user_id từ token hoặc middleware
+        const { id: user_id } = req.user; 
         console.log('User ID from token:', user_id);
 
         if (!user_id) {
@@ -23,7 +23,7 @@ const orderController = {
             payment_method,
             order_details,
             shipping_address,
-            city_id // Thêm trường shipping_address vào dữ liệu nhận được từ frontend
+            city_id 
         } = req.body;
 
         console.log('Request body received:', {
@@ -33,10 +33,9 @@ const orderController = {
             payment_method,
             order_details,
             shipping_address,
-            city_id // In ra shipping_address
+            city_id 
         });
 
-        // Kiểm tra dữ liệu đầu vào
         if (!total_price || !code || !payment_method || !Array.isArray(order_details) || order_details.length === 0 || !shipping_address || !city_id) {
             console.log('Error: Invalid data in request body');
             return res.status(400).json({
@@ -61,12 +60,20 @@ const orderController = {
             console.log('Creating order details...');
             const orderDetailPromises = order_details.map(async (item) => {
                 console.log('Processing order detail:', item);
-                return await OrderDetail.create({
+                // Tạo chi tiết đơn hàng
+                const orderDetail = await OrderDetail.create({
                     quantity: item.quantity,
                     total_amount: item.total_amount,
                     orders_id: newOrder.orders_id,
                     product_detail_id: item.product_detail_id,
                 });
+                // Trừ số lượng tồn kho
+                const productDetail = await ProductDetail.findByPk(item.product_detail_id);
+                if (productDetail) {
+                    productDetail.quantity = Math.max(0, productDetail.quantity - item.quantity);
+                    await productDetail.save();
+                }
+                return orderDetail;
             });
 
             await Promise.all(orderDetailPromises);
@@ -159,39 +166,56 @@ const orderController = {
     },
 
   async cancelOrder(req, res) {
-    const { id } = req.params
-    try {
-      const order = await Order.findByPk(id, {
-        include: [{ model: User, as: "user" }],
-      })
+  const { id } = req.params
+  try {
+    const order = await Order.findByPk(id, {
+      include: [
+        { model: User, as: "user" },
+        {
+          model: OrderDetail,
+          as: "orderDetail"
+        }
+      ],
+    })
 
-      if (!order) {
-        return res.status(404).json({ message: "Đơn hàng không tồn tại." })
+    if (!order) {
+      return res.status(404).json({ message: "Đơn hàng không tồn tại." })
+    }
+
+    if (order.order_status !== "Chờ xử lý") {
+      return res.status(400).json({ message: 'Chỉ có thể hủy đơn hàng ở trạng thái "Chờ xử lý".' })
+    }
+
+    // Trả lại số lượng tồn kho cho từng sản phẩm trong đơn hàng
+    if (order.orderDetail && order.orderDetail.length > 0) {
+      for (const detail of order.orderDetail) {
+        const productDetail = await ProductDetail.findByPk(detail.product_detail_id)
+        if (productDetail) {
+          productDetail.quantity += detail.quantity
+          await productDetail.save()
+        }
       }
+    }
 
-      if (order.order_status !== "Chờ xử lý") {
-        return res.status(400).json({ message: 'Chỉ có thể hủy đơn hàng ở trạng thái "Chờ xử lý".' })
-      }
+    order.order_status = "Đã hủy bởi cửa hàng"
+    await order.save()
 
-      order.order_status = "Đã hủy bởi cửa hàng"
-      await order.save()
+    const userEmail = order.user.email
+    const orderId = order.orders_id
 
-      const userEmail = order.user.email
-      const orderId = order.orders_id
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+    })
 
-      const transporter = nodemailer.createTransport({
-        service: "gmail",
-        auth: {
-          user: process.env.EMAIL_USER,
-          pass: process.env.EMAIL_PASS,
-        },
-      })
-
-      const mailOptions = {
-        from: process.env.EMAIL_USER,
-        to: userEmail,
-        subject: `Thông báo hủy đơn hàng #${orderId}`,
-        html: `
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: userEmail,
+      subject: `Thông báo hủy đơn hàng #${orderId}`,
+      html: `
                     <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
                         <div style="background-color: #f8f8f8; padding: 25px; text-align: center; border-bottom: 1px solid #e0e0e0;">
                             <img src="https://via.placeholder.com/60x60/FF6B6B/FFFFFF?text=X" alt="Cancel Icon" style="width: 60px; height: 60px; margin-bottom: 15px; border-radius: 50%;">
@@ -223,31 +247,37 @@ const orderController = {
                         </div>
                     </div>
                 `,
-      }
-
-      transporter.sendMail(mailOptions, (error) => {
-        if (error) {
-          console.error("Lỗi khi gửi email:", error)
-          // Không trả về lỗi 500 ở đây để không chặn phản hồi chính
-          // return res.status(500).json({ message: 'Không thể gửi email xác nhận' });
-        } else {
-          console.log("Email đã được gửi thành công:")
-        }
-      })
-
-      return res.status(200).json({ message: "Đơn hàng đã được hủy thành công." })
-    } catch (error) {
-      console.error("Lỗi khi hủy đơn hàng:", error.message)
-      return res.status(500).json({ message: "Đã xảy ra lỗi khi hủy đơn hàng." })
     }
-  },
+
+    transporter.sendMail(mailOptions, (error) => {
+      if (error) {
+        console.error("Lỗi khi gửi email:", error)
+      } else {
+        console.log("Email đã được gửi thành công:")
+      }
+    })
+
+    return res.status(200).json({ message: "Đơn hàng đã được hủy thành công." })
+  } catch (error) {
+    console.error("Lỗi khi hủy đơn hàng:", error.message)
+    return res.status(500).json({ message: "Đã xảy ra lỗi khi hủy đơn hàng." })
+  }
+},
 
 
     async cancelOrder_User(req, res) {
         const { id } = req.params;
 
         try {
-            const order = await Order.findByPk(id);
+            // Lấy đơn hàng và chi tiết đơn hàng
+            const order = await Order.findByPk(id, {
+                include: [
+                    {
+                        model: OrderDetail,
+                        as: "orderDetail"
+                    }
+                ]
+            });
 
             if (!order) {
                 return res.status(404).json({ message: 'Đơn hàng không tồn tại.' });
@@ -255,6 +285,17 @@ const orderController = {
 
             if (order.order_status !== 'Chờ xử lý') {
                 return res.status(400).json({ message: 'Chỉ có thể hủy đơn hàng ở trạng thái "Chờ xử lý".' });
+            }
+
+            // Trả lại số lượng tồn kho cho từng sản phẩm trong đơn hàng
+            if (order.orderDetail && order.orderDetail.length > 0) {
+                for (const detail of order.orderDetail) {
+                    const productDetail = await ProductDetail.findByPk(detail.product_detail_id);
+                    if (productDetail) {
+                        productDetail.quantity += detail.quantity;
+                        await productDetail.save();
+                    }
+                }
             }
 
             order.order_status = 'Đã hủy bởi khách hàng';

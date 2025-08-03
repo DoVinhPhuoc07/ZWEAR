@@ -11,7 +11,7 @@ const app = express();
 app.use(bodyParser.json());
 
 app.use(cors({
-        origin: ['http://localhost:5173', 'https://zwear.site'],
+        origin: ['http://localhost:5173', 'http://zwear.site'],
     credentials: true, 
 }));
 

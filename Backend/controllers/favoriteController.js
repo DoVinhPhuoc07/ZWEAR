@@ -39,7 +39,6 @@ const favoriteController = {
         }
     },
 
-    // Lấy danh sách sản phẩm yêu thích
     async getFavorites(req, res) {
         const { user_id } = req.query;
     
@@ -48,22 +47,21 @@ const favoriteController = {
         }
     
         try {
-            // Truy vấn danh sách yêu thích của người dùng bao gồm ảnh sản phẩm
             const favorites = await Favorite.findAll({
                 where: { user_id },
                 include: [
                     {
                         model: Product,
-                        as: 'product', // Alias cho mối quan hệ Product
+                        as: 'product', 
                         include: [
                             {
                                 model: ProductDetail,
-                                as: 'detail', // Alias cho mối quan hệ ProductDetail
+                                as: 'detail', 
                                 include: [
                                     {
                                         model: ProductImage,
-                                        as: 'productImage', // Alias cho mối quan hệ ProductImage
-                                        where: { is_primary: 1 }, // Lọc lấy ảnh chính
+                                        as: 'productImage', 
+                                        where: { is_primary: 1 }, 
                                         attributes: ['img_url'],
                                     },
                                 ],

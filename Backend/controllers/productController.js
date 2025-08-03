@@ -1,10 +1,9 @@
 // api thống kê
-const { Product, ProductDetail, Size, Color, ProductImage, OrdersDetail, Favorite, Review, CartDetail } = require("../models");
+const { Product, ProductDetail, Size, Color, ProductImage, OrderDetail, Favorite, Review, CartDetail } = require("../models");
 const { Sequelize } = require("sequelize")
 const { Op } = require("sequelize")
 
 const productController = {
-  // Lấy danh sách sản phẩm
   async getAllProduct(req, res) {
     try {
       const products = await Product.findAll({
@@ -264,7 +263,7 @@ const productController = {
       const products = await Product.findAll({
         where: {
           category_id: {
-            [Op.like]: `${parentId}%`, // Product IDs starting with parentId
+            [Op.like]: `${parentId}%`,
           },
         },
         include: [
@@ -477,31 +476,33 @@ const productController = {
 
   // Xóa sản phẩm
 async deleteProduct(req, res) {
-  const { id } = req.params;
   try {
-    // Lấy tất cả product_detail của sản phẩm này
+    const id = req.params.id;
+    const product = await Product.findByPk(id);
+    if (!product) {
+      return res.status(404).json({ message: "Sản phẩm không tồn tại" });
+    }
     const productDetails = await ProductDetail.findAll({ where: { product_id: id } });
     const productDetailIds = productDetails.map(pd => pd.product_detail_id);
 
-    // Xóa các bảng liên quan nếu có productDetailIds
     if (productDetailIds.length > 0) {
-      await OrdersDetail.destroy({ where: { product_detail_id: productDetailIds } });
       await ProductImage.destroy({ where: { product_detail_id: productDetailIds } });
-      await Favorite.destroy({ where: { product_detail_id: productDetailIds } });
-      await Review.destroy({ where: { product_detail_id: productDetailIds } });
+      await OrderDetail.destroy({ where: { product_detail_id: productDetailIds } });
       await CartDetail.destroy({ where: { product_detail_id: productDetailIds } });
-      await ProductDetail.destroy({ where: { product_id: id } });
+      await Review.destroy({ where: { product_detail_id: productDetailIds } });
     }
 
-    // Xóa sản phẩm
-    await Product.destroy({ where: { id } });
+    await ProductDetail.destroy({ where: { product_id: id } });
+    await Favorite.destroy({ where: { product_id: id } });
 
-    res.status(200).json({ message: "Đã xóa toàn bộ sản phẩm và dữ liệu liên quan!" });
+    await product.destroy();
+
+    res.status(200).json({ message: "Xóa sản phẩm thành công" });
   } catch (error) {
     console.error("Lỗi khi xóa sản phẩm:", error);
     res.status(500).json({ message: `Lỗi khi xóa sản phẩm: ${error.message}` });
   }
-}
+},
 
 }
 

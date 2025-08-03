@@ -39,21 +39,18 @@ const resetPasswordSchema = z.object({
 });
 
 const authController = {
-    // Đăng ký
     async registerUser(req, res) {
         try {
             console.log("Bắt đầu đăng ký...");
             const validatedData = registerSchema.parse(req.body);
             const { email, password, name, phone, address } = validatedData;
 
-            // Kiểm tra email đã tồn tại chưa
             const existingUser = await User.findOne({ where: { email } });
             if (existingUser) {
                 console.log("Email đã tồn tại");
                 return res.status(400).json({ message: 'Email đã tồn tại' });
             }
 
-            // Hash password
             const hashedPassword = await bcrypt.hash(password, 10);
             const confirmationToken = crypto.randomBytes(32).toString("hex");
 
@@ -65,12 +62,11 @@ const authController = {
                 address,
                 confirmation_token: confirmationToken,
                 is_confirmed: false,
-                voucher_id: null, // Thêm dòng này
+                voucher_id: null, 
             });
 
             console.log("Tạo user thành công, chuẩn bị gửi mail...");
 
-            // Gửi email xác nhận
             const transporter = nodemailer.createTransport({
                 host: 'smtp.gmail.com',
                 port: 465,
