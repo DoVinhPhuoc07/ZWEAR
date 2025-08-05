@@ -2,7 +2,6 @@
 const { Category } = require('../models');
 
 const categoryController = {
-    // Lấy danh sách danh mục
     async getAllCategory(req, res) {
         try {
             const categories = await Category.findAll();

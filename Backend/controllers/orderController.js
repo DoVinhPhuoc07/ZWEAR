@@ -1,5 +1,5 @@
 // api thống kê
-const { Order, OrderDetail, ProductDetail, User, Size, Color, ProductImage } = require('../models');
+const { Order, OrderDetail, ProductDetail, User, Size, Color, ProductImage, Product } = require('../models');
 const nodemailer = require('nodemailer');
 const { Sequelize, Op } = require('sequelize');
 
@@ -473,6 +473,72 @@ const orderController = {
                 error: error.message,
             });
         }
+    },
+    async getLatestOrders(req, res) {
+        try {
+            console.log("==> [GET /orders/latest] Called");
+
+            // Bước 1: Không include gì cả
+            const ordersNoInclude = await Order.findAll({
+              order: [["order_date", "DESC"]],
+              limit: 8,
+            });
+            console.log("ordersNoInclude:", ordersNoInclude.length);
+
+            // Bước 2: Chỉ include User
+            const ordersWithUser = await Order.findAll({
+              order: [["order_date", "DESC"]],
+              limit: 8,
+              include: [
+                { model: User, as: "user", attributes: ["user_id", "name", "email"], required: false }
+              ],
+            });
+            console.log("ordersWithUser:", ordersWithUser.length);
+
+            // Bước 3: Include User + OrderDetail
+            const ordersWithOrderDetail = await Order.findAll({
+              order: [["order_date", "DESC"]],
+              limit: 8,
+              include: [
+                { model: User, as: "user", attributes: ["user_id", "name", "email"], required: false },
+                { model: OrderDetail, as: "orderDetail", required: false }
+              ],
+            });
+            console.log("ordersWithOrderDetail:", ordersWithOrderDetail.length);
+
+            // Bước 4: Include sâu như cũ
+            const orders = await Order.findAll({
+              order: [["order_date", "DESC"]],
+              limit: 8,
+              include: [
+                { model: User, as: "user", attributes: ["user_id", "name", "email"], required: false },
+                {
+                  model: OrderDetail,
+                  as: "orderDetail",
+                  required: false,
+                  include: [
+                    {
+                      model: ProductDetail,
+                      as: "productDetail",
+                      required: false,
+                      include: [
+                        { model: Product, as: "product", attributes: ["product_id", "product_name"], required: false },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            });
+            console.log("ordersWithFullInclude:", orders.length);
+
+            res.status(200).json({
+              message: "Lấy thông tin đơn hàng thành công!",
+              orders,
+            });
+          } catch (error) {
+            console.error("==> [GET /orders/latest] ERROR:", error);
+            res.status(500).json({ message: `Lỗi khi lấy đơn hàng mới: ${error.message}` });
+          }
     }
     
 

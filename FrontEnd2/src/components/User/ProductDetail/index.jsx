@@ -292,14 +292,14 @@ const ProductDetails = () => {
       const response = await axios.post(`${API_URL}/cart/add`, { newItem }, { withCredentials: true })
       if (response.status === 200) {
         dispatch(addCartDetail(newItem))
-        toast.success(`${product.product_name} đã được thêm vào giỏ hàng.`)
+        // toast.success(`${product.product_name} đã được thêm vào giỏ hàng.`)
       }
     } catch (error) {
       console.error("Error adding to cart:", error)
       if (error.response?.data?.message) {
         toast.error(error.response.data.message)
       } else {
-        toast.error("Đã xảy ra lỗi khi thêm sản phẩm vào giỏ hàng.")
+        // toast.error("Đã xảy ra lỗi khi thêm sản phẩm vào giỏ hàng.")
       }
     }
   }
@@ -851,8 +851,7 @@ const ProductDetails = () => {
             },
           }}
         />
-        {/* ✅ SỬA: Truyền category_id và id của sản phẩm hiện tại xuống RelateProduct */}
-        <RelateProduct categoryId={product.category_id} currentProductId={id} />
+        <RelateProduct categoryId={product.category_id} currentProductId={Number(id)} />
       </div>
     </div>
   )

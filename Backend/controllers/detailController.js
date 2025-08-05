@@ -122,7 +122,38 @@ const detailController = {
         } catch (error) {
             res.status(500).json({ message: `Lỗi khi thêm chi tiết sản phẩm: ${error.message}` });
         }
-    }
+    },
+    async getOutOfStockProducts(req, res) {
+        try {
+            const details = await ProductDetail.findAll({
+                where: { quantity: 0 },
+                include: [
+                    { model: Product, as: "product", attributes: ["product_id", "product_name"] },
+                    { model: ProductImage, as: "productImage" },
+                ],
+                limit: 8,
+            });
+            res.status(200).json(details);
+        } catch (error) {
+            res.status(500).json({ message: `Lỗi khi lấy sản phẩm hết hàng: ${error.message}` });
+        }
+    },
+
+    async getLowStockProducts(req, res) {
+        try {
+            const details = await ProductDetail.findAll({
+                where: { quantity: { [require("sequelize").Op.and]: [{ [require("sequelize").Op.gt]: 0 }, { [require("sequelize").Op.lte]: 5 }] } },
+                include: [
+                    { model: Product, as: "product", attributes: ["product_id", "product_name"] },
+                    { model: ProductImage, as: "productImage" },
+                ],
+                limit: 8,
+            });
+            res.status(200).json(details);
+        } catch (error) {
+            res.status(500).json({ message: `Lỗi khi lấy sản phẩm sắp hết hàng: ${error.message}` });
+        }
+    },
 };
 
 module.exports = detailController;

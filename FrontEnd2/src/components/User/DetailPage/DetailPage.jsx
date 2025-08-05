@@ -38,7 +38,7 @@ const DetailPage = () => {
       try {
         const response = await fetch(`${API_URL}/news`)
         const data = await response.json()
-        const filteredArticles = data.filter((article) => article.id !== Number(id)).slice(0, 4)
+        const filteredArticles = data.filter((article) => article.id !== Number(id)).slice(0, 8)
         setOtherArticles(filteredArticles)
       } catch (error) {
         console.error("Lỗi khi lấy danh sách tin tức khác", error)
@@ -386,7 +386,7 @@ const DetailPage = () => {
             </div>
 
             {/* Newsletter Signup */}
-            <div className="bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl shadow-xl p-6 text-white">
+            {/* <div className="bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl shadow-xl p-6 text-white">
               <div className="text-center">
                 <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
                   <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -411,7 +411,7 @@ const DetailPage = () => {
                   </button>
                 </div>
               </div>
-            </div>
+            </div> */}
           </div>
         </div>
       </div>

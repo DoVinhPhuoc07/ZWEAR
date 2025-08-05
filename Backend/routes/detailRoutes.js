@@ -15,6 +15,8 @@ detailRoutes.get('/size', detailController.getSize);
 detailRoutes.get('/color', detailController.getColor);
 detailRoutes.put('/update-detail/:id', detailController.updateProductDetail);
 detailRoutes.get('/product-stock/:productId', detailController.getProductStock);
+detailRoutes.get('/out-of-stock', detailController.getOutOfStockProducts);
+detailRoutes.get('/low-stock', detailController.getLowStockProducts);
 
 detailRoutes.post(
   '/add-detail',

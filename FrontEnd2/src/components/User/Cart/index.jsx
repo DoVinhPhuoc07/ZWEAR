@@ -183,7 +183,8 @@ const CartItem = ({ item, isSelected, onSelect, onQuantityChange, onRemove }) =>
                   </span>
                   <button
                     onClick={() => onQuantityChange(item.ProductDetail.product_detail_id, "increase")}
-                    className="w-10 h-10 flex items-center justify-center hover:bg-blue-100 transition-colors"
+                    disabled={item.quantity >= (item.ProductDetail.quantity || 0)}
+                    className="w-10 h-10 flex items-center justify-center hover:bg-blue-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <FontAwesomeIcon icon={faPlus} className="text-sm" />
                   </button>
@@ -213,6 +214,11 @@ const CartItem = ({ item, isSelected, onSelect, onQuantityChange, onRemove }) =>
                 </span>
               </div>
             </div>
+
+            {/* Stock Info (Optional) */}
+            {/* <div className="text-xs text-gray-500 mt-1">
+              Còn lại: {item.ProductDetail.quantity || 0} sản phẩm
+            </div> */}
           </div>
         </div>
       </div>
@@ -384,6 +390,25 @@ const Cart = () => {
   }
 
   const handleQuantityChange = async (product_detail_id, action) => {
+    // Lấy item trong cart để kiểm tra tồn kho
+    const cartItem = cart.cartDetail.find(
+      (item) => item.ProductDetail.product_detail_id === product_detail_id
+    )
+    const stock = cartItem?.ProductDetail?.quantity || 0
+    const currentQuantity = cartItem?.quantity || 1
+
+    if (action === "increase") {
+      if (currentQuantity >= stock) {
+        toast.error(`Chỉ còn ${stock} sản phẩm trong kho`)
+        return
+      }
+    }
+    if (action === "decrease") {
+      if (currentQuantity <= 1) {
+        return
+      }
+    }
+
     try {
       const endpoint = action === "increase" ? "increase" : "decrease"
       await axios.put(`${API_URL}/cart/${endpoint}`, { product_detail_id }, { withCredentials: true })
@@ -410,7 +435,7 @@ const Cart = () => {
       )
       // toast.success("Đã cập nhật số lượng!")
     } catch (error) {
-      // toast.error("Lỗi cập nhật số lượng!")
+      toast.error("Lỗi cập nhật số lượng!")
     }
   }
 

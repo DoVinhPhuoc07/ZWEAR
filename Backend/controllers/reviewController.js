@@ -1,4 +1,4 @@
-const { Review, ProductDetail, User } = require('../models'); // Điều chỉnh đường dẫn nếu cần thiết
+const { Review, ProductDetail, User, Product } = require('../models'); // Điều chỉnh đường dẫn nếu cần thiết
 
 const reviewController = {
     // Tạo mới review
@@ -147,8 +147,45 @@ const reviewController = {
         } catch (error) {
             res.status(500).json({ message: `Đã xảy ra lỗi khi xóa bình luận: ${error.message}` });
         }
-    }
+    },
 
+    // Lấy review mới nhất
+    async getLatestReviews(req, res) {
+        try {
+            console.log("==> [GET /review/latest] Called");
+            const reviews = await Review.findAll({
+                order: [["date", "DESC"]],
+                limit: 8,
+                include: [
+                    {
+                        model: User,
+                        as: "user",
+                        attributes: ["user_id", "name", "email", "avatar"],
+                    },
+                    {
+                        model: ProductDetail,
+                        as: "productDetail",
+                        include: [
+                            { model: Product, as: "product", attributes: ["product_id", "product_name"] },
+                        ],
+                    },
+                ],
+            });
+            console.log("==> [GET /review/latest] Result:", reviews.length, "reviews");
+            if (reviews.length === 0) {
+                // Log thêm dữ liệu thực tế trong bảng
+                const allReviews = await Review.findAll();
+                console.log("==> [GET /review/latest] All reviews in DB:", allReviews.length);
+                if (allReviews.length > 0) {
+                    console.log("==> [GET /review/latest] Sample review:", allReviews[0].toJSON());
+                }
+            }
+            res.status(200).json(reviews);
+        } catch (error) {
+            console.error("==> [GET /review/latest] ERROR:", error);
+            res.status(500).json({ message: `Lỗi khi lấy bình luận mới: ${error.message}` });
+        }
+    }
 };
 
 module.exports = reviewController;

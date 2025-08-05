@@ -93,23 +93,20 @@ const userController = {
         }
     },
 
-    // Khóa/mở khóa người dùng
     async toggleLock(req, res) {
         try {
-            const { id } = req.params; // Lấy user_id từ URL
-            const { is_locked } = req.body; // Trạng thái khóa mới
-
+            const { id } = req.params; 
+            const { is_locked } = req.body; 
             const user = await User.findByPk(id);
             if (!user) {
                 return res.status(404).json({ message: 'Người dùng không tồn tại' });
             }
 
-            // Kiểm tra xem người dùng có phải là admin không
+           
             if (user.role === 'admin') {
                 return res.status(403).json({ message: 'Không thể khóa/mở khóa tài khoản admin' });
             }
 
-            // Cập nhật trạng thái khóa/mở khóa
             user.is_locked = is_locked;
             await user.save();
 
@@ -117,6 +114,23 @@ const userController = {
         } catch (error) {
             console.error(`Error updating user status: ${error.message}`);
             res.status(500).json({ message: `Lỗi khi cập nhật trạng thái người dùng: ${error.message}` });
+        }
+    },
+
+    // Lấy người dùng mới nhất
+    async getLatestUsers(req, res) {
+        try {
+            console.log("==> [GET /user/latest] Called");
+            const users = await User.findAll({
+                order: [["registration_date", "DESC"]],
+                limit: 8,
+                attributes: ["user_id", "name", "email", "avatar", "registration_date"],
+            });
+            console.log("==> [GET /user/latest] Result:", users.length, "users");
+            res.status(200).json(users);
+        } catch (error) {
+            console.error("==> [GET /user/latest] ERROR:", error);
+            res.status(500).json({ message: `Lỗi khi lấy thành viên mới: ${error.message}` });
         }
     },
 };

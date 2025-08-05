@@ -9,12 +9,13 @@ import axios from "axios"
 import { API_URL } from "../../../../configs/varibles"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faArrowRight, faStar } from "@fortawesome/free-solid-svg-icons"
-// import { useProductDetails } from "../../context/ProductDetailsContext";
+import { useNavigate } from "react-router-dom"
 
 // Nhận categoryId và currentProductId làm prop
 const RelateProduct = ({ categoryId, currentProductId }) => {
   const [shopItems, setShopItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const navigate = useNavigate() // Thêm hook này
 
   const settings = {
     dots: true,
@@ -110,7 +111,15 @@ const RelateProduct = ({ categoryId, currentProductId }) => {
               <Slider {...settings}>
                 {shopItems.map((item, index) => (
                   <div key={item.product_id || index} className="px-3">
-                    <div className="transform transition-transform duration-300 hover:scale-105">
+                    <div
+                      className="transform transition-transform duration-300 hover:scale-105"
+                      style={{ cursor: "pointer" }}
+                      onClick={() => {
+                        if (item.product_id !== currentProductId) {
+                          window.location.href = `/product/${item.product_id}` // ép reload trang khi click
+                        }
+                      }}
+                    >
                       <Product shopItems={item} />
                     </div>
                   </div>

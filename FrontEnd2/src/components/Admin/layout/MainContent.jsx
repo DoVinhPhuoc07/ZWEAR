@@ -1,5 +1,4 @@
 "use client"
-
 import React, { useState, useEffect, useMemo } from "react"
 import { Bar, Line, Doughnut } from "react-chartjs-2"
 import {
@@ -65,6 +64,100 @@ const StatCard = ({ title, value, icon, color, trend, trendValue }) => (
   </div>
 )
 
+// Activity Feed Component
+const ActivityFeedCard = ({ title, items, icon, color, emptyMessage, onViewAll }) => (
+  <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+    <div className="p-6 border-b border-gray-100">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}>
+            <span className="text-lg">{icon}</span>
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+        </div>
+        {onViewAll && (
+          <button
+            onClick={onViewAll}
+            className="text-blue-600 hover:text-blue-700 text-sm font-medium transition-colors"
+          >
+            Xem tất cả
+          </button>
+        )}
+      </div>
+    </div>
+    <div className="max-h-80 overflow-y-auto">
+      {items && items.length > 0 ? (
+        <div className="divide-y divide-gray-100">
+          {items.slice(0, 5).map((item, index) => (
+            <div key={index} className="p-4 hover:bg-gray-50 transition-colors">
+              <div className="flex items-start gap-3">
+                {item.image && (
+                  <img
+                    src={item.image || "/placeholder.svg"}
+                    alt=""
+                    className="w-12 h-12 rounded-lg object-cover bg-gray-100"
+                  />
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">{item.title || item.name}</p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {item.description}
+                    {item.content && (
+                      <>
+                        <br />
+                        <span className="text-gray-800 font-medium">{item.content}</span>
+                      </>
+                    )}
+                  </p>
+                  <div className="flex items-center gap-4 mt-2">
+                    <span className="text-xs text-gray-400">{item.time || item.date}</span>
+                    {item.status && (
+                      <span
+                        className={`text-xs px-2 py-1 rounded-full ${
+                          item.status === "Hết hàng"
+                            ? "bg-red-100 text-red-600"
+                            : item.status === "Còn hàng"
+                              ? "bg-green-100 text-green-600"
+                              : item.status === "Chờ xử lý"
+                                ? "bg-yellow-100 text-yellow-600"
+                                : item.status === "Đã giao"
+                                  ? "bg-green-100 text-green-600"
+                                  : item.status === "Mới"
+                                    ? "bg-blue-100 text-blue-600"
+                                    : item.status === "Thành viên mới"
+                                      ? "bg-purple-100 text-purple-600"
+                                      : item.status === "Sắp hết hàng"
+                                        ? "bg-orange-100 text-orange-600"
+                                        : "bg-gray-100 text-gray-600"
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    )}
+                    {item.price && (
+                      <span className="text-xs font-medium text-blue-600">
+                        {new Intl.NumberFormat("vi-VN", {
+                          style: "currency",
+                          currency: "VND",
+                        }).format(item.price)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="p-8 text-center">
+          <div className="text-4xl mb-3">📭</div>
+          <p className="text-gray-500">{emptyMessage}</p>
+        </div>
+      )}
+    </div>
+  </div>
+)
+
 // Chart Card Component
 const ChartCard = ({ title, children, className = "" }) => (
   <div className={`bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden ${className}`}>
@@ -105,12 +198,19 @@ const MainContent = React.memo(() => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
+  // Activity data states
+  const [recentProducts, setRecentProducts] = useState([])
+  const [recentComments, setRecentComments] = useState([])
+  const [outOfStockProducts, setOutOfStockProducts] = useState([])
+  const [recentOrders, setRecentOrders] = useState([])
+  const [newUsers, setNewUsers] = useState([])
+  const [lowStockProducts, setLowStockProducts] = useState([])
+
   useEffect(() => {
     const fetchStatistics = async () => {
       try {
         setLoading(true)
-
-        // Simulate API calls - replace with your actual API endpoints
+        // Fetch main statistics (giữ nguyên)
         const [productsRes, usersRes, categoriesRes, ordersRes, revenueRes, categoriesListRes] = await Promise.all([
           fetch("http://localhost:8000/product/products/count"),
           fetch("http://localhost:8000/user/users/total"),
@@ -147,14 +247,127 @@ const MainContent = React.memo(() => {
           totalOrders: ordersData.totalOrders ?? 0,
           totalRevenue: revenueData.totalRevenue ?? 0,
         })
-
         setOrderCountByStatus(revenueData.orderCountByStatus ?? {})
         setCategories(categoriesList)
+
+        // Fetch activity data từ các API mới
+        await fetchActivityData()
       } catch (error) {
         console.error("Error fetching statistics:", error)
         setError("Không thể tải dữ liệu thống kê. Vui lòng thử lại sau.")
       } finally {
         setLoading(false)
+      }
+    }
+
+    const fetchActivityData = async () => {
+      try {
+        // Sản phẩm mới
+        const latestProductsRes = await fetch("http://localhost:8000/product/latest")
+        if (latestProductsRes.ok) {
+          const productsData = await latestProductsRes.json()
+          // Nếu trả về object thì lấy mảng bên trong, nếu trả về mảng thì dùng trực tiếp
+          const products = Array.isArray(productsData) ? productsData : productsData.products
+          setRecentProducts(
+            (products || []).map((product) => ({
+              title: product.product_name,
+              description: `Danh mục: ${product.category?.category_name || "N/A"}`,
+              // time: new Date(product.createdAt).toLocaleDateString("vi-VN"),
+              price: product.price,
+              image: product.detail?.[0]?.productImage?.img_url
+                ? `http://localhost:8000/img/${product.detail[0].productImage.img_url}`
+                : null,
+              status: "Mới",
+            }))
+          )
+        }
+
+        // Đơn hàng mới
+        const latestOrdersRes = await fetch("http://localhost:8000/orders/latest")
+        if (latestOrdersRes.ok) {
+          const ordersData = await latestOrdersRes.json()
+          const orders = Array.isArray(ordersData) ? ordersData : ordersData.orders
+          setRecentOrders(
+            (orders || []).map((order) => ({
+              title: `Đơn hàng #${order.orders_id}`,
+              description: `Khách hàng: ${order.user?.name || "N/A"}`,
+              time: new Date(order.order_date).toLocaleDateString("vi-VN"), // SỬA DÒNG NÀY
+              price: order.total_price,
+              status: order.order_status,
+            }))
+          )
+        }
+
+        // Bình luận mới
+        const latestCommentsRes = await fetch("http://localhost:8000/review/latest")
+        if (latestCommentsRes.ok) {
+          const commentsData = await latestCommentsRes.json()
+          const comments = Array.isArray(commentsData) ? commentsData : commentsData.comments
+          setRecentComments(
+            (comments || []).map((review) => ({
+              title: `${review.user?.name || "Khách hàng"} đã bình luận`,
+              content: `Nội dung: ${review.content}`,
+              time: new Date(review.date).toLocaleDateString("vi-VN"),
+              description: `Sản phẩm: ${review.productDetail?.product?.product_name || "N/A"}`,
+            }))
+          )
+        }
+
+        // Sản phẩm hết hàng
+        const outOfStockRes = await fetch("http://localhost:8000/detail/out-of-stock")
+        if (outOfStockRes.ok) {
+          const outOfStockData = await outOfStockRes.json()
+          const outOfStock = Array.isArray(outOfStockData) ? outOfStockData : outOfStockData.data
+          setOutOfStockProducts(
+            (outOfStock || []).map((detail) => ({
+              title: detail.product?.product_name || "Sản phẩm",
+              description: `Mã SP: ${detail.product_id}`,
+              time: "",
+              price: "",
+              image: detail.productImage?.img_url
+                ? `http://localhost:8000/img/${detail.productImage.img_url}`
+                : null,
+              status: "Hết hàng",
+            }))
+          )
+        }
+
+        // Sản phẩm sắp hết hàng
+        const lowStockRes = await fetch("http://localhost:8000/detail/low-stock")
+        if (lowStockRes.ok) {
+          const lowStockData = await lowStockRes.json()
+          const lowStock = Array.isArray(lowStockData) ? lowStockData : lowStockData.data
+          setLowStockProducts(
+            (lowStock || []).map((detail) => ({
+              title: detail.product?.product_name || "Sản phẩm",
+              description: `Còn lại: ${detail.quantity} sản phẩm`,
+              time: "",
+              price: "",
+              image: detail.productImage?.img_url
+                ? `http://localhost:8000/img/${detail.productImage.img_url}`
+                : null,
+              status: "Sắp hết hàng",
+            }))
+          )
+        }
+
+        // Thành viên mới
+        const latestUsersRes = await fetch("http://localhost:8000/user/latest")
+        if (latestUsersRes.ok) {
+          const usersData = await latestUsersRes.json()
+          const users = Array.isArray(usersData) ? usersData : usersData.users
+          setNewUsers(
+            (users || []).map((user) => ({
+              title: user.name,
+              description: user.email,
+              // time: new Date(user.created_at).toLocaleDateString("vi-VN"),
+              image: user.avatar ? `http://localhost:8000/avatar/${user.avatar}` : null,
+              status: "Thành viên mới",
+            }))
+          )
+        }
+      } catch (error) {
+        console.error("Error fetching activity data:", error)
       }
     }
 
@@ -366,6 +579,65 @@ const MainContent = React.memo(() => {
         )}
       </div>
 
+      {/* Activity Feed Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <ActivityFeedCard
+          title="Sản phẩm mới"
+          items={recentProducts}
+          icon="🆕"
+          color="bg-blue-500/10 text-blue-600"
+          emptyMessage="Chưa có sản phẩm mới nào"
+          onViewAll={() => console.log("View all products")}
+        />
+
+        <ActivityFeedCard
+          title="Đơn hàng mới"
+          items={recentOrders}
+          icon="🛒"
+          color="bg-green-500/10 text-green-600"
+          emptyMessage="Chưa có đơn hàng mới nào"
+          onViewAll={() => console.log("View all orders")}
+        />
+
+        <ActivityFeedCard
+          title="Bình luận mới"
+          items={recentComments}
+          icon="💬"
+          color="bg-purple-500/10 text-purple-600"
+          emptyMessage="Chưa có bình luận mới nào"
+          onViewAll={() => console.log("View all comments")}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <ActivityFeedCard
+          title="Sản phẩm hết hàng"
+          items={outOfStockProducts}
+          icon="⚠️"
+          color="bg-red-500/10 text-red-600"
+          emptyMessage="Không có sản phẩm nào hết hàng"
+          onViewAll={() => console.log("View out of stock")}
+        />
+
+        <ActivityFeedCard
+          title="Sắp hết hàng"
+          items={lowStockProducts}
+          icon="📉"
+          color="bg-orange-500/10 text-orange-600"
+          emptyMessage="Không có sản phẩm nào sắp hết hàng"
+          onViewAll={() => console.log("View low stock")}
+        />
+
+        <ActivityFeedCard
+          title="Thành viên mới"
+          items={newUsers}
+          icon="👤"
+          color="bg-indigo-500/10 text-indigo-600"
+          emptyMessage="Chưa có thành viên mới nào"
+          onViewAll={() => console.log("View new users")}
+        />
+      </div>
+
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
         {/* Revenue Chart */}
@@ -445,6 +717,5 @@ const MainContent = React.memo(() => {
     </div>
   )
 })
-
 
 export default MainContent

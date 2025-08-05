@@ -3,6 +3,8 @@ const orderController = require('../controllers/orderController');
 const authenticateToken = require('../middleware/index');
 
 orderRoutes.post('/', authenticateToken, orderController.createOrder);
+orderRoutes.get('/latest', orderController.getLatestOrders);
+
 orderRoutes.get('/', orderController.getAllOrders);
 orderRoutes.get('/:id', orderController.getOrderByIdUser);
 orderRoutes.get('/detail/:id', orderController.getOrderById);

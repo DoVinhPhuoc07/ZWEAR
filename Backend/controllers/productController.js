@@ -1,5 +1,5 @@
 // api thống kê
-const { Product, ProductDetail, Size, Color, ProductImage, OrderDetail, Favorite, Review, CartDetail } = require("../models");
+const { Product, ProductDetail, Size, Color, ProductImage, OrderDetail, Favorite, Review, CartDetail,  } = require("../models");
 const { Sequelize } = require("sequelize")
 const { Op } = require("sequelize")
 
@@ -289,25 +289,24 @@ const productController = {
     }
   },
 
-  // Thêm sản phẩm
   async addProduct(req, res) {
     const { product_name, price, category_id, price_promotion } = req.body
     try {
-      // Tạo slug tự động từ tên sản phẩm, loại bỏ dấu tiếng Việt
+     
       const slug = product_name
         .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "") // loại bỏ dấu
+        .replace(/[\u0300-\u036f]/g, "") 
         .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, "") // chỉ giữ chữ, số, khoảng trắng, dấu -
+        .replace(/[^a-z0-9\s-]/g, "") 
         .trim()
-        .replace(/\s+/g, "-") // thay khoảng trắng bằng dấu -
+        .replace(/\s+/g, "-") 
 
       const newProduct = await Product.create({
         product_name,
         price,
         price_promotion: price_promotion || 0,
         category_id,
-        slug, // Thêm trường slug
+        slug, 
       })
 
       console.log("Thêm sản phẩm:", {
@@ -504,6 +503,28 @@ async deleteProduct(req, res) {
   }
 },
 
+async getLatestProducts(req, res) {
+  try {
+    const products = await Product.findAll({
+      order: [["product_id", "DESC"]],
+      limit: 8,
+      include: [
+        {
+          model: ProductDetail,
+          as: "detail",
+          include: [
+            { model: Size, as: "size" },
+            { model: Color, as: "color" },
+            { model: ProductImage, as: "productImage" },
+          ],
+        },
+      ],
+    });
+    res.status(200).json(products);
+  } catch (error) {
+    res.status(500).json({ message: `Lỗi khi lấy sản phẩm mới: ${error.message}` });
+  }
+}
 }
 
 module.exports = productController
