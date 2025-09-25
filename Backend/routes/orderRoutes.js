@@ -14,6 +14,7 @@ orderRoutes.put('/:id/cancel_user', orderController.cancelOrder_User);
 orderRoutes.put('/:id/status', orderController.updateStatus);
 orderRoutes.get('/orders/total', orderController.getTotalOrders);
 orderRoutes.get('/sum/total-revenue', orderController.getTotalRevenueAndCount);
+orderRoutes.get('/revenue-by-month', orderController.getMonthlyRevenue);
 
 
 module.exports = orderRoutes;

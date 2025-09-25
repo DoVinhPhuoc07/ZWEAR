@@ -90,41 +90,57 @@ const orderController = {
 
         console.log('--- [END] Create Order ---');
     },
-    async getAllOrders(req, res) {
-        try {
-            const orders = await Order.findAll({
-                include: [
-                    {
-                        model: OrderDetail,
-                        as: 'orderDetail',
-                        include: [
-                            {
-                                model: ProductDetail, as: 'productDetail',
-                                include: [
-                                    { model: Size, as: 'size' },
-                                    { model: Color, as: 'color' },
-                                    { model: ProductImage, as: "productImage" },
-                                ]
-                            },
-                        ],
-                    },
-                ],
-                order: [['orders_id', 'DESC']],
-            });
-            console.log(`Found ${orders.length} orders.`);
+   async getAllOrders(req, res) {
+    try {
+        // Lấy page và limit từ query params, mặc định page=1, limit=5
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 5;
+        const offset = (page - 1) * limit;
+        // Lấy tổng số bản ghi để tính tổng trang
+        const totalOrders = await Order.count();
+        // Lấy danh sách đơn hàng có phân trang
+        const orders = await Order.findAll({
+            include: [
+                {
+                    model: OrderDetail,
+                    as: 'orderDetail',
+                    include: [
+                        {
+                            model: ProductDetail, as: 'productDetail',
+                            include: [
+                                { model: Size, as: 'size' },
+                                { model: Color, as: 'color' },
+                                { model: ProductImage, as: "productImage" },
+                            ]
+                        },
+                    ],
+                },
+            ],
+            order: [['orders_id', 'DESC']],
+            limit,
+            offset,
+        });
+        const totalPages = Math.ceil(totalOrders / limit);
+        res.status(200).json({
+            message: 'Lấy danh sách đơn hàng thành công!',
+            orders,
+            pagination: {
+                totalOrders,
+                totalPages,
+                currentPage: page,
+                pageSize: limit
+            }
+        });
+    } catch (error) {
+        console.error('Error occurred while retrieving orders:', error.message);
+        res.status(500).json({
+            message: 'Đã có lỗi xảy ra khi lấy danh sách đơn hàng.',
+            error: error.message,
+        });
+    }
+},
 
-            res.status(200).json({
-                message: 'Lấy danh sách đơn hàng thành công!',
-                orders,
-            });
-        } catch (error) {
-            console.error('Error occurred while retrieving orders:', error.message);
-            res.status(500).json({
-                message: 'Đã có lỗi xảy ra khi lấy danh sách đơn hàng.',
-                error: error.message,
-            });
-        }
-    },
+// xác nhận đơn hàng
     async confirmOrder(req, res) {
         try {
             const { id } = req.params;
@@ -141,6 +157,8 @@ const orderController = {
             res.status(500).json({ message: "Đã xảy ra lỗi khi xác nhận đơn hàng" });
         }
     },
+
+    // gửi mail xác nhận hủy đơn hàng
     async sendCancelOrderEmail(userEmail, orderId) {
         const transporter = nodemailer.createTransport({
             service: 'gmail',
@@ -165,6 +183,8 @@ const orderController = {
         }
     },
 
+
+// hủy đơn hàng
   async cancelOrder(req, res) {
   const { id } = req.params
   try {
@@ -264,7 +284,7 @@ const orderController = {
   }
 },
 
-
+// hủy đơn hàng bởi người dùng
     async cancelOrder_User(req, res) {
         const { id } = req.params;
 
@@ -307,6 +327,8 @@ const orderController = {
             return res.status(500).json({ message: 'Đã xảy ra lỗi khi hủy đơn hàng.' });
         }
     },
+
+    //lấy đơn hàng bằng ID user
     async getOrderByIdUser(req, res) {
         const { id } = req.params;
         try {
@@ -346,6 +368,8 @@ const orderController = {
         }
 
     },
+
+    // lấy thông tin đơn hàng bằng ID 
     async getOrderById(req, res) {
         const { id } = req.params;
         try {
@@ -369,6 +393,8 @@ const orderController = {
         }
 
     },
+
+    // cập nhật trạng thái đơn hàng
     async updateStatus(req, res) {
         const { id } = req.params;
         const { order_status } = req.body;
@@ -389,6 +415,8 @@ const orderController = {
             res.status(500).json({ message: 'Internal server error' });
         }
     },
+
+    // lấy tổng số đơn hàng
     async getTotalOrders(req, res) {
         try {
             console.log('Fetching total number of orders...');
@@ -410,6 +438,8 @@ const orderController = {
             });
         }
     },
+
+    // Tổng doanh thu và tổng số đơn hàng
     async getTotalRevenueAndCount(req, res) {
         try {
             console.log('Fetching total revenue and order count from various order statuses...');
@@ -474,6 +504,8 @@ const orderController = {
             });
         }
     },
+
+    // lấy danh sách đơn hàng gần nhất 
     async getLatestOrders(req, res) {
         try {
             console.log("==> [GET /orders/latest] Called");
